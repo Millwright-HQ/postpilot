@@ -109,6 +109,36 @@ Resources:
       AttributeDefinitions: [{ AttributeName: id, AttributeType: S }]
       KeySchema: [{ AttributeName: id, KeyType: HASH }]
 
+  UsersTable:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      TableName: !Sub '${AppName}-users'
+      BillingMode: !Ref BillingMode
+      ProvisionedThroughput: !If [IsProvisioned, { ReadCapacityUnits: 3, WriteCapacityUnits: 3 }, !Ref 'AWS::NoValue']
+      AttributeDefinitions:
+        - { AttributeName: id, AttributeType: S }
+        - { AttributeName: email, AttributeType: S }
+      KeySchema: [{ AttributeName: id, KeyType: HASH }]
+      GlobalSecondaryIndexes:
+        # sign-in asks: the user with this email
+        - IndexName: byEmail
+          KeySchema: [{ AttributeName: email, KeyType: HASH }]
+          Projection: { ProjectionType: ALL }
+          ProvisionedThroughput: !If [IsProvisioned, { ReadCapacityUnits: 3, WriteCapacityUnits: 3 }, !Ref 'AWS::NoValue']
+
+  BusinessesTable:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      TableName: !Sub '${AppName}-businesses'
+      BillingMode: !Ref BillingMode
+      ProvisionedThroughput: !If [IsProvisioned, { ReadCapacityUnits: 3, WriteCapacityUnits: 3 }, !Ref 'AWS::NoValue']
+      AttributeDefinitions: [{ AttributeName: id, AttributeType: S }]
+      KeySchema: [{ AttributeName: id, KeyType: HASH }]
+
   PostsTable:
     Type: AWS::DynamoDB::Table
     DeletionPolicy: Retain
@@ -289,6 +319,9 @@ Resources:
                   - !GetAtt PostsTable.Arn
                   - !GetAtt TargetsTable.Arn
                   - !Sub '${TargetsTable.Arn}/index/*'
+                  - !GetAtt UsersTable.Arn
+                  - !Sub '${UsersTable.Arn}/index/*'
+                  - !GetAtt BusinessesTable.Arn
               - Effect: Allow # "post now" invokes the publisher directly
                 Action: lambda:InvokeFunction
                 Resource: !GetAtt PublisherFunction.Arn
@@ -331,6 +364,8 @@ Outputs:
   AccountsTableName: { Value: !Ref AccountsTable }
   PostsTableName: { Value: !Ref PostsTable }
   TargetsTableName: { Value: !Ref TargetsTable }
+  UsersTableName: { Value: !Ref UsersTable }
+  BusinessesTableName: { Value: !Ref BusinessesTable }
   PublisherFunctionName: { Value: !Ref PublisherFunction }
   ScheduleGroupName: { Value: !Ref ScheduleGroup }
   SchedulerRoleArn: { Value: !GetAtt SchedulerRole.Arn }

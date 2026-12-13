@@ -1,10 +1,12 @@
+import { requireBusiness } from '@/lib/auth.js';
 import { listPostsView, createPost, fail } from '@/lib/service.js';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET() {
   try {
-    return Response.json(await listPostsView());
+    const { business } = await requireBusiness();
+    return Response.json(await listPostsView(business.id));
   } catch (e) {
     return fail(e);
   }
@@ -12,7 +14,8 @@ export async function GET() {
 
 export async function POST(request) {
   try {
-    return Response.json(await createPost(await request.json()), { status: 201 });
+    const { business } = await requireBusiness({ write: true });
+    return Response.json(await createPost(business.id, await request.json()), { status: 201 });
   } catch (e) {
     return fail(e);
   }
