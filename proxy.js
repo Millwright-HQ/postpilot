@@ -13,5 +13,5 @@ export function proxy(request) {
 }
 
 export const config = {
-  matcher: ['/((?!login|signup|forgot|reset|api/login|api/signup|api/forgot|api/reset|api/mcp|privacy|terms|media/|_next/|favicon).*)'],
+  matcher: ['/((?!login|signup|forgot|reset|api/login|api/signup|api/forgot|api/reset|api/mcp|api/oauth|\\.well-known|privacy|terms|media/|_next/|favicon).*)'],
 };

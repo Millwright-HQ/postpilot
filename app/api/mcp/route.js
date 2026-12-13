@@ -1,4 +1,5 @@
 import { handleMcp } from '@/lib/mcp.js';
+import { baseUrl } from '@/lib/mcp-oauth.js';
 import { userFromBearer } from '@/lib/tokens.js';
 
 export const dynamic = 'force-dynamic';
@@ -8,7 +9,7 @@ export async function POST(request) {
   const user = await userFromBearer(request);
   if (!user) {
     return Response.json({ jsonrpc: '2.0', id: null, error: { code: -32001, message: 'Missing or invalid API token' } }, {
-      status: 401, headers: { 'WWW-Authenticate': 'Bearer realm="postpilot"' },
+      status: 401, headers: { 'WWW-Authenticate': `Bearer resource_metadata="${baseUrl(request)}/.well-known/oauth-protected-resource"` },
     });
   }
   const body = await request.json().catch(() => null);

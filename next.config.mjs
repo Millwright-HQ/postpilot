@@ -4,6 +4,10 @@ export default {
   async rewrites() {
     return [
       { source: '/', destination: '/app.html' },
+      { source: '/.well-known/oauth-authorization-server', destination: '/api/oauth/metadata' },
+      { source: '/.well-known/oauth-authorization-server/:path*', destination: '/api/oauth/metadata' },
+      { source: '/.well-known/oauth-protected-resource', destination: '/api/oauth/resource' },
+      { source: '/.well-known/oauth-protected-resource/:path*', destination: '/api/oauth/resource' },
       { source: '/login', destination: '/login.html' },
       { source: '/signup', destination: '/signup.html' },
       { source: '/forgot', destination: '/forgot.html' },

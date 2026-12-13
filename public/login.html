@@ -53,6 +53,6 @@ const $=(i)=>document.getElementById(i);
 $('f').onsubmit=async(e)=>{e.preventDefault();const b=$('go');b.disabled=true;$('err').textContent='';
   const r=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:$('email').value,password:$('pw').value})});
   const j=await r.json().catch(()=>({}));
-  if(r.ok){location.href='/';}else{$('err').textContent=j.error||'Something went wrong';b.disabled=false;}
+  if(r.ok){const n=new URLSearchParams(location.search).get('next');location.href=(n&&/^\/(?!\/)/.test(n))?n:'/';}else{$('err').textContent=j.error||'Something went wrong';b.disabled=false;}
 };</script>
 </body></html>
