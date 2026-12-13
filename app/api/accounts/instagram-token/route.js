@@ -1,31 +1,68 @@
 import { saveAccount } from '@/lib/oauth.js';
 import { fail, HttpError } from '@/lib/service.js';
 
-// Connect Instagram with a token generated in the Meta dashboard
-// (app -> Instagram use case -> "Generate access tokens" -> Generate token).
-// Sits behind the owner session (see proxy.js). The token is verified with Instagram before saving.
+const GF = 'https://graph.facebook.com/v21.0';
+const qs = (o) => new URLSearchParams(o).toString();
+const getJson = async (url) => {
+  const res = await fetch(url);
+  const j = await res.json().catch(() => ({}));
+  return { ok: res.ok && !j.error, j, err: j.error?.message || String(res.status) };
+};
+
+// Connect Instagram with a pasted access token. Two kinds are accepted:
+//  1. an Instagram-login token (graph.instagram.com), or
+//  2. a Facebook-side token, e.g. a business system-user token that has the Instagram
+//     account assigned (graph.facebook.com). Optionally pass igUserId; otherwise the
+//     account is discovered from the token's granted assets.
+// Sits behind the owner session (see proxy.js). The token is verified before saving.
 export async function POST(request) {
   try {
-    const { accessToken } = await request.json();
-    const token = String(accessToken || '').trim();
+    const body = await request.json();
+    const token = String(body.accessToken || '').trim();
+    const igUserId = String(body.igUserId || '').trim();
     if (!token) throw new HttpError(400, 'Paste the Instagram access token');
 
-    const res = await fetch(
-      `https://graph.instagram.com/v21.0/me?${new URLSearchParams({ fields: 'user_id,username', access_token: token })}`
-    );
-    const me = await res.json().catch(() => ({}));
-    if (!res.ok || me.error) throw new HttpError(400, `Instagram rejected the token: ${me.error?.message || res.status}`);
+    // 1) Instagram-login token
+    const ig = await getJson(`https://graph.instagram.com/v21.0/me?${qs({ fields: 'user_id,username', access_token: token })}`);
+    if (ig.ok) {
+      await saveAccount({
+        platform: 'instagram',
+        via: 'instagram',
+        externalId: String(ig.j.user_id || ig.j.id),
+        name: `@${ig.j.username}`,
+        accessToken: token,
+        expiresAt: new Date(Date.now() + 60 * 86400_000).toISOString(),
+      });
+      return Response.json({ name: `@${ig.j.username}` }, { status: 201 });
+    }
 
-    // Dashboard tokens are long-lived (60 days); PostPilot renews them automatically before they expire.
-    await saveAccount({
-      platform: 'instagram',
-      via: 'instagram',
-      externalId: String(me.user_id || me.id),
-      name: `@${me.username}`,
-      accessToken: token,
-      expiresAt: new Date(Date.now() + 60 * 86400_000).toISOString(),
-    });
-    return Response.json({ name: `@${me.username}` }, { status: 201 });
+    // 2) Facebook-side token: work out which Instagram account(s) it can use
+    const candidates = new Set(igUserId ? [igUserId] : []);
+    const dbg = await getJson(`${GF}/debug_token?${qs({ input_token: token, access_token: token })}`);
+    for (const g of dbg.j?.data?.granular_scopes || []) (g.target_ids || []).forEach((id) => candidates.add(String(id)));
+
+    const found = [];
+    const tried = [];
+    for (const id of candidates) {
+      const r = await getJson(`${GF}/${id}?${qs({ fields: 'id,username', access_token: token })}`);
+      if (r.ok && r.j.username) found.push(r.j);
+      else tried.push(`${id}: ${r.err}`);
+    }
+    if (!found.length) {
+      const scopes = (dbg.j?.data?.scopes || []).join(',') || 'none';
+      throw new HttpError(
+        400,
+        `Token not usable. Instagram login said: ${ig.err}. As a Facebook-side token it exposed no Instagram account ` +
+          `(type ${dbg.j?.data?.type || '?'}; scopes: ${scopes}; ${candidates.size ? tried.join(' | ') : 'no assets granted - assign the Instagram account to the system user'}).`
+      );
+    }
+    // No expiresAt: system-user tokens don't expire, so there is nothing to refresh.
+    const names = [];
+    for (const a of found) {
+      await saveAccount({ platform: 'instagram', externalId: String(a.id), name: `@${a.username}`, accessToken: token });
+      names.push(`@${a.username}`);
+    }
+    return Response.json({ name: names.join(', ') }, { status: 201 });
   } catch (e) {
     return fail(e);
   }
