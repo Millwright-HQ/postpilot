@@ -1,5 +1,6 @@
 import { saveAccount } from '@/lib/oauth.js';
 import { fail, HttpError } from '@/lib/service.js';
+import { requireBusiness } from '@/lib/auth.js';
 
 const GF = 'https://graph.facebook.com/v21.0';
 const qs = (o) => new URLSearchParams(o).toString();
@@ -17,6 +18,7 @@ const getJson = async (url) => {
 // Sits behind the owner session (see proxy.js). The token is verified before saving.
 export async function POST(request) {
   try {
+    const { business } = await requireBusiness({ write: true });
     const body = await request.json();
     const token = String(body.accessToken || '').trim();
     const igUserId = String(body.igUserId || '').trim();
@@ -26,6 +28,7 @@ export async function POST(request) {
     const ig = await getJson(`https://graph.instagram.com/v21.0/me?${qs({ fields: 'user_id,username', access_token: token })}`);
     if (ig.ok) {
       await saveAccount({
+        businessId: business.id,
         platform: 'instagram',
         via: 'instagram',
         externalId: String(ig.j.user_id || ig.j.id),
@@ -59,7 +62,7 @@ export async function POST(request) {
     // No expiresAt: system-user tokens don't expire, so there is nothing to refresh.
     const names = [];
     for (const a of found) {
-      await saveAccount({ platform: 'instagram', externalId: String(a.id), name: `@${a.username}`, accessToken: token });
+      await saveAccount({ businessId: business.id, platform: 'instagram', externalId: String(a.id), name: `@${a.username}`, accessToken: token });
       names.push(`@${a.username}`);
     }
     return Response.json({ name: names.join(', ') }, { status: 201 });

@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PostPilot · Choose a new password</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F4F6FA;--card:#fff;--ink:#0E1B2C;--mute:#4A5568;--line:#C9D1DE;--err:#B3361B}
+@media (prefers-color-scheme:dark){:root{--bg:#0A1220;--card:#121F33;--ink:#EAF0F8;--mute:#A9B6CA;--line:#2A3C57;--err:#FF8E75}}
+*{box-sizing:border-box}body{margin:0;font:400 15px/1.5 Inter,system-ui,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh}
+.wrap{display:flex;flex-wrap:wrap;min-height:100vh}
+.brand{flex:1 1 480px;background:#0E1B2C;color:#fff;padding:56px;display:flex;flex-direction:column;justify-content:space-between;gap:40px}
+.brand .logo{display:flex;align-items:center;gap:12px;font:700 26px 'Space Grotesk',system-ui,sans-serif;letter-spacing:-.02em;color:#fff;text-decoration:none}
+.brand h2{margin:0 0 16px;font:700 46px/1.05 'Space Grotesk',system-ui,sans-serif;letter-spacing:-.03em}
+.brand p{margin:0;color:#AAB6C8;font-size:17px;max-width:440px}
+.chips{display:flex;gap:10px;flex-wrap:wrap}.chips span{padding:8px 14px;border-radius:999px;background:#1B2D45;color:#DCE3EE;font-size:13px;font-weight:500}
+.side{flex:1 1 440px;display:flex;align-items:center;justify-content:center;padding:40px 24px}
+form{width:100%;max-width:400px;display:flex;flex-direction:column;gap:18px}
+h1{margin:0;font:700 30px 'Space Grotesk',system-ui,sans-serif;letter-spacing:-.02em}
+.sub{margin:0;color:var(--mute)}
+label{font-size:13px;font-weight:600;display:block;margin-bottom:6px}
+input[type=email],input[type=password],input[type=text]{width:100%;height:48px;border:1px solid var(--line);border-radius:12px;padding:0 14px;font:inherit;background:var(--card);color:var(--ink)}
+input:focus{outline:2px solid #FF5A36;outline-offset:1px}
+button{height:50px;border:0;border-radius:12px;background:#FF5A36;color:#1A0A05;font:700 16px 'Space Grotesk',system-ui,sans-serif;cursor:pointer}
+button:disabled{opacity:.6;cursor:default}
+a{color:var(--ink);font-weight:600}
+.err{color:var(--err);min-height:1.3em;font-size:14px}.ok{color:#1F6B55;font-weight:600}
+.foot{text-align:center;color:var(--mute);font-size:14px;margin:0}
+@media(max-width:700px){.brand{padding:32px;flex-basis:auto}.brand h2{font-size:32px}}</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand">
+    <a class="logo" href="/login"><svg width="44" height="44" viewBox="0 0 56 56" aria-hidden="true"><rect width="56" height="56" rx="16" fill="#1B2D45"/><path d="M13 27 L43 13 L35 43 L27 32 Z" fill="#FF5A36"/><path d="M27 32 L43 13" stroke="#1B2D45" stroke-width="2.5" stroke-linecap="round"/></svg>PostPilot</a>
+    <div><h2>Plan the week.<br>Land it on time.</h2><p>One calendar for Instagram, TikTok and YouTube. Schedule once and PostPilot publishes while you create.</p></div>
+    <div class="chips"><span>Instagram</span><span>TikTok</span><span>YouTube</span><span>Facebook</span></div>
+  </div>
+  <div class="side">
+    <form id="f">
+      <div><h1>Choose a new password</h1><p class="sub">Pick something you do not use anywhere else.</p></div>
+      <div><label for="pw">New password</label><input id="pw" type="password" placeholder="At least 8 characters" autocomplete="new-password" minlength="8" autofocus required></div>
+      <div><label for="pw2">Confirm password</label><input id="pw2" type="password" placeholder="Repeat the password" autocomplete="new-password" required></div>
+      <div class="err" id="err" role="alert"></div>
+      <button id="go">Save password</button>
+    </form>
+  </div>
+</div>
+<script>
+const token=new URLSearchParams(location.search).get('token')||'';
+
+const $=(i)=>document.getElementById(i);
+$('f').onsubmit=async(e)=>{e.preventDefault();const b=$('go');b.disabled=true;$('err').textContent='';
+  const r=await fetch('/api/reset',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token,password:$('pw').value})});
+  const j=await r.json().catch(()=>({}));
+  if(r.ok){$('f').innerHTML='<h1>Password updated</h1><p class="sub">You can now sign in with your new password.</p><a href="/login"><button type="button" style="width:100%">Sign in</button></a>';}else{$('err').textContent=j.error||'Something went wrong';b.disabled=false;}
+};
+const orig=$('f').onsubmit;$('f').onsubmit=(e)=>{if($('pw').value!==$('pw2').value){e.preventDefault();$('err').textContent='The passwords do not match';return;}return orig(e);};
+</script>
+</body></html>

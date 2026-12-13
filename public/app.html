@@ -4,233 +4,516 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PostPilot</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script>document.documentElement.dataset.theme = localStorage.getItem('pp_theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'night' : 'day');</script>
 <style>
-  :root { --bg:#0f1115; --panel:#181b22; --line:#2a2f3a; --text:#e8eaf0; --mute:#8b93a7; --accent:#7c5cff;
-          --ok:#2ecc71; --bad:#ff5d5d; --warn:#f5a623; }
-  * { box-sizing: border-box; }
-  body { margin:0; font:14px/1.4 system-ui, sans-serif; background:var(--bg); color:var(--text); }
-  header { display:flex; align-items:center; gap:12px; padding:14px 20px; border-bottom:1px solid var(--line); }
-  header h1 { font-size:18px; margin:0; } .spacer { flex:1; }
-  .badge { font-size:12px; padding:3px 8px; border-radius:99px; background:var(--panel); border:1px solid var(--line); color:var(--mute); }
-  .badge.dry { color:var(--warn); border-color:var(--warn); }
-  button { background:var(--accent); color:#fff; border:0; padding:8px 14px; border-radius:8px; cursor:pointer; font:inherit; }
-  button.ghost { background:var(--panel); border:1px solid var(--line); color:var(--text); }
-  button.danger { background:var(--bad); }
-  main { padding:20px; max-width:1200px; margin:auto; }
-  .nav { display:flex; align-items:center; gap:10px; margin-bottom:12px; }
-  .nav h2 { margin:0 8px; min-width:180px; text-align:center; font-size:16px; }
-  .grid { display:grid; grid-template-columns:repeat(7,1fr); gap:1px; background:var(--line); border:1px solid var(--line); border-radius:10px; overflow:hidden; }
-  .dow { background:var(--panel); padding:6px; text-align:center; color:var(--mute); font-size:12px; }
-  .day { background:var(--bg); min-height:104px; padding:4px; cursor:pointer; }
-  .day:hover { background:#14171d; } .day.other { opacity:.35; } .day.today .n { color:var(--accent); font-weight:700; }
-  .n { font-size:12px; color:var(--mute); }
-  .chip { display:flex; gap:4px; align-items:center; font-size:11px; margin-top:3px; padding:2px 5px; border-radius:5px; background:var(--panel);
-          border-left:3px solid var(--accent); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; cursor:pointer; }
-  .chip.published { border-color:var(--ok); } .chip.failed { border-color:var(--bad); } .chip.publishing { border-color:var(--warn); }
-  dialog { background:var(--panel); color:var(--text); border:1px solid var(--line); border-radius:12px; padding:20px; width:min(480px,92vw); }
-  dialog::backdrop { background:#000a; }
-  label { display:block; margin:12px 0 4px; color:var(--mute); font-size:12px; }
-  textarea, input[type=datetime-local], input[type=file] { width:100%; background:var(--bg); color:var(--text); border:1px solid var(--line); border-radius:8px; padding:8px; font:inherit; }
+  :root { --bg:#F4F6FA; --card:#fff; --ink:#0E1B2C; --mute:#5B6577; --line:#DDE3EC; --line2:#EEF1F6; --side:#0E1B2C; --tint:#FFF3EE;
+          --input:#C9D1DE; --accent:#FF5A36; --onaccent:#1A0A05; --sched:#1F4B8F; --schedbg:#E6EEF9; --ok:#1F6B55; --okbg:#E1F4EC;
+          --bad:#A62E16; --badbg:#FBE7E3; --warn:#8A5A00; --warnbg:#FFF1D6; --shadow:0 1px 2px rgba(14,27,44,.08); }
+  [data-theme=night] { --bg:#0A1220; --card:#121F33; --ink:#EAF0F8; --mute:#9AA8BD; --line:#2A3C57; --line2:#1C2B42; --side:#070D18; --tint:#2A1A1A;
+          --input:#2A3C57; --sched:#8DB4F0; --schedbg:#16293F; --ok:#6FE0B5; --okbg:#12332A; --bad:#FF9C86; --badbg:#3A1A15; --warn:#FFC857; --warnbg:#3A2C10; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:400 14px/1.45 Inter, system-ui, sans-serif; background:var(--bg); color:var(--ink); }
+  button, input, select, textarea { font:inherit; color:inherit; }
+  button { cursor:pointer; }
+  :focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .app { display:flex; min-height:100vh; }
+  aside { flex:0 0 264px; background:var(--side); color:#fff; padding:20px 16px; display:flex; flex-direction:column; gap:22px; position:sticky; top:0; height:100vh; overflow-y:auto; }
+  .logo { display:flex; align-items:center; gap:10px; padding:0 6px; font:700 20px 'Space Grotesk', sans-serif; letter-spacing:-.02em; }
+  .cap { padding:0 8px 6px; font-size:11px; font-weight:600; letter-spacing:.08em; color:#8A98AD; }
+  .biz { position:relative; }
+  .bizbtn { display:flex; align-items:center; gap:10px; width:100%; padding:10px; border:1px solid #2A4060; background:#16263B; border-radius:12px; color:#fff; text-align:left; }
+  .av { width:34px; height:34px; border-radius:9px; background:var(--accent); color:var(--onaccent); display:flex; align-items:center; justify-content:center; font:700 15px 'Space Grotesk', sans-serif; flex:none; }
+  .bizbtn .t { flex:1; min-width:0; display:flex; flex-direction:column; } .bizbtn .t b { font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .bizbtn .t span { font-size:12px; color:#9AA8BD; }
+  .menu { position:absolute; left:0; right:0; top:calc(100% + 6px); background:var(--card); color:var(--ink); border:1px solid var(--line); border-radius:12px; padding:6px; z-index:20; box-shadow:0 12px 30px rgba(0,0,0,.25); }
+  .menu button { display:flex; align-items:center; gap:10px; width:100%; padding:9px 10px; border:0; background:transparent; border-radius:8px; text-align:left; }
+  .menu button:hover { background:var(--line2); } .menu hr { border:0; border-top:1px solid var(--line2); margin:6px 0; }
+  nav { display:flex; flex-direction:column; gap:2px; }
+  nav button { display:flex; align-items:center; gap:12px; padding:10px; border:0; border-radius:10px; background:transparent; color:#C4CEDC; font-weight:500; text-align:left; }
+  nav button.on { background:#1B2D45; color:#fff; font-weight:600; }
+  nav svg { flex:none; }
+  .acc { display:flex; align-items:center; gap:10px; padding:6px 8px; }
+  .acc .c { width:26px; height:26px; border-radius:50%; color:#fff; display:flex; align-items:center; justify-content:center; font:700 10px 'Space Grotesk', sans-serif; flex:none; }
+  .acc .n { flex:1; min-width:0; font-size:13px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .dot { width:8px; height:8px; border-radius:50%; flex:none; }
+  .dashed { margin-top:4px; height:40px; border:1px dashed #3A5272; background:transparent; border-radius:10px; color:#C4CEDC; font-weight:600; font-size:13px; width:100%; }
+  .me { margin-top:auto; display:flex; flex-wrap:wrap; align-items:center; gap:10px; padding:12px 8px 0; border-top:1px solid #1F3350; }
+  .me .btns { display:flex; gap:8px; width:100%; } .me .btns .iconbtn { flex:1; }
+  .me .u { flex:1; min-width:0; overflow:hidden; display:flex; flex-direction:column; } .me .u b { font-size:13px; } .me .u span { font-size:11px; color:#9AA8BD; }
+  .iconbtn { background:transparent; border:1px solid #2A4060; color:#C4CEDC; border-radius:8px; height:32px; padding:0 10px; font-size:12px; font-weight:600; }
+  main { flex:1; min-width:0; padding:28px 32px; display:flex; flex-direction:column; gap:18px; }
+  .top { display:flex; flex-wrap:wrap; align-items:center; gap:12px; }
+  .top h1 { margin:0; font:700 28px 'Space Grotesk', sans-serif; letter-spacing:-.02em; } .top .sub { font-size:13px; color:var(--mute); }
+  .grow { margin-right:auto; display:flex; flex-direction:column; gap:2px; }
+  .btn { height:40px; padding:0 16px; border:1px solid var(--line); border-radius:10px; background:var(--card); font-weight:600; }
+  .btn.p { background:var(--accent); border-color:var(--accent); color:var(--onaccent); font:700 14px 'Space Grotesk', sans-serif; height:44px; padding:0 20px; border-radius:12px; }
+  .btn.d { color:var(--bad); border-color:var(--bad); background:transparent; }
+  .btn:disabled { opacity:.55; cursor:default; }
+  .sq { width:40px; padding:0; font-size:18px; }
+  .seg { display:flex; padding:3px; border:1px solid var(--line); border-radius:10px; background:var(--card); }
+  .seg button { height:32px; padding:0 14px; border:0; border-radius:7px; background:transparent; color:var(--mute); font-weight:600; font-size:13px; }
+  .seg button.on { background:#2A4060; color:#fff; }
+  .badge { font-size:12px; padding:4px 10px; border-radius:99px; font-weight:600; }
+  .badge.dry { background:var(--warnbg); color:var(--warn); }
+  .st-scheduled { background:var(--schedbg); color:var(--sched); } .st-published { background:var(--okbg); color:var(--ok); }
+  .st-failed { background:var(--badbg); color:var(--bad); } .st-publishing { background:var(--warnbg); color:var(--warn); }
+  .panel { background:var(--card); border:1px solid var(--line); border-radius:16px; overflow:hidden; }
+  .week { display:grid; grid-template-columns:repeat(7, minmax(0,1fr)); min-width:840px; }
+  .wh { padding:12px 6px; text-align:center; border-bottom:1px solid var(--line2); border-left:1px solid var(--line2); }
+  .wh:first-child { border-left:0; } .wh small { display:block; font-size:11px; font-weight:600; letter-spacing:.06em; color:var(--mute); }
+  .wh b { font:700 18px 'Space Grotesk', sans-serif; } .wh.today b { color:var(--accent); }
+  .wc { min-height:420px; padding:8px; border-left:1px solid var(--line2); display:flex; flex-direction:column; gap:8px; cursor:pointer; }
+  .wc:first-of-type { border-left:0; } .wc:hover { background:var(--tint); }
+  .card { text-align:left; background:var(--card); border:1px solid var(--line); border-radius:10px; box-shadow:var(--shadow); padding:8px 8px 8px 12px; position:relative; overflow:hidden; display:flex; flex-direction:column; gap:3px; width:100%; }
+  .card::before { content:''; position:absolute; left:0; top:0; bottom:0; width:4px; background:var(--bar, var(--accent)); }
+  .card .tm { font-size:11px; font-weight:600; color:var(--mute); display:flex; gap:6px; align-items:center; }
+  .card .cp { font-size:12px; font-weight:600; line-height:1.3; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  .month { display:grid; grid-template-columns:repeat(7, minmax(0,1fr)); min-width:760px; }
+  .dow { height:36px; display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:600; letter-spacing:.06em; color:var(--mute); }
+  .md { min-height:112px; padding:6px; border-top:1px solid var(--line2); border-left:1px solid var(--line2); display:flex; flex-direction:column; gap:3px; cursor:pointer; }
+  .md:hover { background:var(--tint); } .md.other { opacity:.45; } .md .n { font-size:12px; font-weight:600; } .md.today .n { color:var(--accent); }
+  .chip { text-align:left; display:flex; align-items:center; gap:6px; padding:3px 6px; border-radius:6px; background:var(--line2); font-size:11px; font-weight:600; border:0; width:100%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .dayh { padding:12px 18px; background:var(--bg); border-top:1px solid var(--line2); font-size:12px; font-weight:600; letter-spacing:.06em; color:var(--mute); }
+  .lrow { display:flex; flex-wrap:wrap; align-items:center; gap:14px; padding:12px 18px; border-top:1px solid var(--line2); width:100%; background:transparent; border-left:0; border-right:0; border-bottom:0; text-align:left; }
+  .lrow:hover { background:var(--tint); }
+  .scroll { overflow-x:auto; }
+  .empty { padding:48px 24px; text-align:center; color:var(--mute); }
+  dialog { background:var(--card); color:var(--ink); border:1px solid var(--line); border-radius:20px; padding:24px; width:min(520px, 94vw); }
+  dialog::backdrop { background:#0008; }
+  dialog h3 { margin:0 0 4px; font:700 22px 'Space Grotesk', sans-serif; letter-spacing:-.01em; }
+  label.l { display:block; margin:14px 0 6px; font-size:13px; font-weight:600; }
+  textarea, input[type=text], input[type=datetime-local], input[type=file], input[type=password], select { width:100%; background:var(--card); border:1px solid var(--input); border-radius:12px; padding:10px 12px; }
   textarea { min-height:110px; resize:vertical; }
-  .plats { display:flex; flex-wrap:wrap; gap:8px; }
-  .plats label { display:flex; align-items:center; gap:6px; margin:0; padding:6px 10px; border:1px solid var(--line); border-radius:8px; color:var(--text); cursor:pointer; font-size:13px; }
-  .plats input:disabled + span { opacity:.4; }
-  .row { display:flex; gap:8px; justify-content:flex-end; margin-top:16px; }
-  .err { color:var(--bad); margin-top:8px; min-height:1em; }
-  .t { display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid var(--line); font-size:13px; }
-  .acct { display:flex; align-items:center; justify-content:space-between; padding:6px 0; border-bottom:1px solid var(--line); }
-  .conn { padding:8px 0; border-bottom:1px solid var(--line); }
-  .conn small { display:block; color:var(--mute); margin-top:4px; word-break:break-all; }
-  .flash { padding:8px 10px; border-radius:8px; margin-bottom:8px; } .flash.ok { background:#2ecc7122; } .flash.bad { background:#ff5d5d22; }
-  .pending { font-size:12px; color:var(--mute); }
-  img.prev, video.prev { max-width:100%; max-height:200px; border-radius:8px; margin-top:8px; }
+  .pills { display:flex; flex-wrap:wrap; gap:8px; }
+  .pill { display:flex; align-items:center; gap:8px; padding:6px 12px 6px 8px; border:1px solid var(--input); border-radius:99px; font-size:13px; font-weight:600; cursor:pointer; }
+  .pill:has(input:checked) { border-color:var(--accent); background:var(--tint); }
+  .pill input { accent-color:var(--accent); width:16px; height:16px; margin:0; }
+  .pill .c { width:22px; height:22px; border-radius:50%; color:#fff; display:flex; align-items:center; justify-content:center; font:700 9px 'Space Grotesk', sans-serif; }
+  .row { display:flex; gap:8px; justify-content:flex-end; margin-top:18px; flex-wrap:wrap; }
+  .err { color:var(--bad); margin-top:8px; min-height:1.2em; font-size:13px; }
+  .flash { padding:10px 12px; border-radius:10px; margin:10px 0; font-size:13px; } .flash.ok { background:var(--okbg); color:var(--ok); } .flash.bad { background:var(--badbg); color:var(--bad); }
+  .line { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 0; border-bottom:1px solid var(--line2); font-size:13px; }
+  .line small { display:block; color:var(--mute); margin-top:2px; word-break:break-all; }
+  .mute { color:var(--mute); font-size:13px; }
+  .drop { border:1.5px dashed var(--input); border-radius:14px; padding:18px; text-align:center; color:var(--mute); cursor:pointer; background:var(--bg); transition:border-color .15s, background .15s; }
+  .drop:hover, .drop.over { border-color:var(--accent); background:var(--tint); } .drop b { color:var(--ink); }
+  .drop small { display:block; margin-top:4px; font-size:12px; }
+  .dfile { display:flex; gap:14px; align-items:center; text-align:left; cursor:default; }
+  .dfile .th { width:96px; height:96px; border-radius:10px; overflow:hidden; background:#0E1B2C; flex:none; display:flex; align-items:center; justify-content:center; }
+  .dfile .th img, .dfile .th video { width:100%; height:100%; object-fit:cover; }
+  .dfile .meta { flex:1; min-width:0; display:flex; flex-direction:column; gap:4px; color:var(--ink); } .dfile .meta b { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .dfile .meta span { color:var(--mute); font-size:12px; }
+  .bar { height:8px; border-radius:4px; background:var(--line2); overflow:hidden; margin-top:10px; } .bar i { display:block; height:100%; width:0; background:var(--accent); transition:width .1s; }
+  body.dragging main { outline:3px dashed var(--accent); outline-offset:-10px; }
+  img.prev, video.prev { max-width:100%; max-height:220px; border-radius:12px; margin-top:8px; }
+  details { margin-top:12px; } summary { cursor:pointer; font-weight:600; font-size:13px; }
+  @media (max-width:860px) { .app { flex-direction:column; } aside { position:static; height:auto; flex-basis:auto; } main { padding:20px 16px; } }
 </style>
 </head>
 <body>
-<header>
-  <h1>✈️ PostPilot</h1>
-  <span id="mode" class="badge"></span>
-  <div class="spacer"></div>
-  <button class="ghost" id="acctBtn">Accounts</button>
-  <button class="ghost" id="logoutBtn">Log out</button>
-  <button id="newBtn">+ New post</button>
-</header>
-<main>
-  <div class="nav">
-    <button class="ghost" id="prev">‹</button><h2 id="title"></h2><button class="ghost" id="next">›</button>
-    <button class="ghost" id="today">Today</button>
-  </div>
-  <div class="grid" id="grid"></div>
-</main>
+<div class="app">
+  <aside>
+    <div class="logo"><svg width="34" height="34" viewBox="0 0 56 56" aria-hidden="true"><rect width="56" height="56" rx="16" fill="#1B2D45"/><path d="M13 27 L43 13 L35 43 L27 32 Z" fill="#FF5A36"/><path d="M27 32 L43 13" stroke="#1B2D45" stroke-width="2.5" stroke-linecap="round"/></svg>PostPilot</div>
+    <div class="biz">
+      <div class="cap">BUSINESS</div>
+      <button class="bizbtn" id="bizBtn" aria-haspopup="true" aria-expanded="false"><span class="av" id="bizAv"></span><span class="t"><b id="bizName"></b><span id="bizSub"></span></span>
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#9AA8BD" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></button>
+      <div class="menu" id="bizMenu" hidden></div>
+    </div>
+    <nav aria-label="Main">
+      <button class="on" id="navPlanner"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="#FF5A36" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="2" y="3.5" width="14" height="12" rx="2.5"/><path d="M2 7.5h14M6 2v3M12 2v3"/></svg>Planner</button>
+      <button id="navAccounts"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="#C4CEDC" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="6" r="3"/><path d="M3 15c.6-3 3-4.5 6-4.5s5.4 1.5 6 4.5"/></svg>Accounts</button>
+      <button id="navClaude"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="#C4CEDC" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M7 11l-2 2a2.800 2.800 0 0 1-4-4l2-2M11 7l2-2a2.800 2.800 0 0 1 4 4l-2 2M6.500 11.500l5-5"/></svg>Connect Claude</button>
+      <button id="navSettings"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="#C4CEDC" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="3" y="6" width="12" height="9" rx="2"/><path d="M6 6V4h6v2"/></svg>Business settings</button>
+    </nav>
+    <div>
+      <div class="cap" id="accCap"></div>
+      <div id="sideAccts"></div>
+      <button class="dashed" id="connectBtn">+ Connect account</button>
+    </div>
+    <div class="me">
+      <span class="av" id="meAv" style="background:#2E4A6B;color:#fff;border-radius:50%;width:32px;height:32px;font-size:13px"></span>
+      <div class="u"><b id="meName"></b><span id="meRole"></span></div>
+      <div class="btns"><button class="iconbtn" id="themeBtn" aria-label="Switch between day and night">Night</button>
+      <button class="iconbtn" id="logoutBtn">Log out</button></div>
+    </div>
+  </aside>
+
+  <main>
+    <div class="top">
+      <div class="grow"><h1 id="title"></h1><span class="sub" id="subtitle"></span></div>
+      <span id="mode" class="badge" hidden></span>
+      <button class="btn sq" id="prev" aria-label="Previous">‹</button>
+      <button class="btn" id="today">Today</button>
+      <button class="btn sq" id="next" aria-label="Next">›</button>
+      <div class="seg" id="seg"><button data-v="week">Week</button><button data-v="month">Month</button><button data-v="list">List</button></div>
+      <button class="btn p" id="newBtn">+ New post</button>
+    </div>
+    <div class="panel scroll" id="view"></div>
+  </main>
+</div>
 
 <dialog id="composer">
   <form id="form">
-    <h3 style="margin:0">Schedule a post</h3>
-    <label>Caption</label><textarea name="caption" placeholder="Write something…"></textarea>
-    <label>Media (image or video)</label><input type="file" name="media" accept="image/*,video/*">
-    <label>Platforms</label><div class="plats" id="plats"></div>
-    <label>Publish at (your local time)</label><input type="datetime-local" name="when" required>
-    <div class="err" id="err"></div>
-    <div class="row"><button type="button" class="ghost" id="cancel">Cancel</button><button>Schedule</button></div>
+    <h3>New post</h3><div class="mute" id="cmpFor"></div>
+    <label class="l">Post to</label><div class="pills" id="plats"></div>
+    <label class="l" for="caption">Caption</label><textarea id="caption" placeholder="Write something…"></textarea>
+    <label class="l">Media</label>
+    <div class="drop" id="drop" tabindex="0" role="button" aria-label="Add media: drop a file here, click to browse, or paste an image">
+      <div id="dropEmpty"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 19V6M9 10l5-5 5 5M5 19v2.500a1.500 1.500 0 0 0 1.500 1.500h15a1.500 1.500 0 0 0 1.500-1.500V19"/></svg>
+        <div><b>Drop an image or video</b> or click to browse</div><small>You can also paste an image. Images up to 30 MB, videos up to 500 MB.</small></div>
+      <div class="dfile" id="dropFile" hidden><div class="th" id="dropPrev"></div><div class="meta"><b id="fname"></b><span id="fsize"></span><div><button type="button" class="btn" id="fremove" style="height:32px;font-size:12px">Remove</button></div></div></div>
+    </div>
+    <input type="file" id="media" hidden accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/quicktime,video/webm">
+    <div class="bar" id="upbar" hidden><i id="upfill"></i></div>
+    <label class="l" for="when">Publish at (your local time)</label><input type="datetime-local" id="when" required>
+    <div class="err" id="err" role="alert"></div>
+    <div class="row"><button type="button" class="btn" id="cancel">Cancel</button><button class="btn p" id="schedBtn">Schedule</button></div>
   </form>
-</dialog>
-
-<dialog id="accounts">
-  <h3 style="margin:0 0 8px">Connected accounts</h3>
-  <div id="flash"></div>
-  <div id="acctList"></div>
-  <h4 style="margin:16px 0 4px">Connect</h4>
-  <div id="connectors"></div>
-  <div class="row"><button class="ghost" id="acctClose">Close</button></div>
 </dialog>
 
 <dialog id="detail"><div id="detailBody"></div></dialog>
 
+<dialog id="accounts">
+  <h3>Accounts</h3><div class="mute" id="acctFor"></div>
+  <div id="flash"></div><div id="acctList"></div>
+  <label class="l">Connect</label><div id="connectors"></div>
+  <div class="row"><button class="btn" id="acctClose">Close</button></div>
+</dialog>
+
+<dialog id="claudeDlg">
+  <h3>Connect Claude</h3>
+  <p class="mute" style="margin:6px 0 0">Let Claude list your accounts and schedule, move or delete posts through the MCP server. Create a token for each tool you connect, and revoke it here at any time.</p>
+  <div id="newTok" hidden class="flash ok" style="word-break:break-all"></div>
+  <div style="display:flex;gap:8px;margin-top:14px"><input type="text" id="tokName" placeholder="Token name, e.g. Claude Code" maxlength="60"><button class="btn p" id="tokMake" style="height:42px;white-space:nowrap">Create token</button></div>
+  <div id="tokList"></div>
+  <details><summary>How to connect</summary>
+    <p class="mute">Claude Code:</p><pre id="cmdCode" style="white-space:pre-wrap;word-break:break-all;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:12px"></pre>
+    <p class="mute">Claude Desktop (claude_desktop_config.json, needs Node):</p><pre id="cmdDesk" style="white-space:pre-wrap;word-break:break-all;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:12px"></pre>
+  </details>
+  <div class="row"><button class="btn" id="claudeClose">Close</button></div>
+</dialog>
+
+<dialog id="bizDlg">
+  <form id="bizForm">
+    <h3 id="bizTitle"></h3>
+    <label class="l" for="bizInput">Business name</label><input type="text" id="bizInput" required maxlength="80">
+    <div id="tzWrap"><label class="l" for="tzSel">Time zone</label><select id="tzSel"></select></div>
+    <div class="err" id="bizErr" role="alert"></div>
+    <div class="row"><button type="button" class="btn d" id="bizDel" hidden>Delete business</button><span style="flex:1"></span>
+      <button type="button" class="btn" id="bizCancel">Cancel</button><button class="btn p">Save</button></div>
+  </form>
+</dialog>
+
 <script>
-const PLATFORMS = { instagram:'📸 Instagram', facebook:'👍 Facebook', tiktok:'🎵 TikTok', youtube:'▶️ YouTube' };
-let posts = [], status = {}, accounts = [], connectors = [], cur = new Date(); cur.setDate(1);
-const esc = (s) => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const PLAT = { instagram:['Instagram','#C13584','IG'], facebook:['Facebook','#1F4B8F','FB'], tiktok:['TikTok','#25303F','TT'], youtube:['YouTube','#D93025','YT'] };
+let me = null, posts = [], accounts = [], connectors = [], role = 'viewer', view = localStorage.getItem('pp_view') || 'week', cur = new Date();
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const $ = (s) => document.querySelector(s);
 const pad = (n) => String(n).padStart(2, '0');
+const canWrite = () => role !== 'viewer';
 const toLocalInput = (d) => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-const overall = (p) => p.targets.some(t=>t.status==='failed') ? 'failed'
-  : p.targets.every(t=>t.status==='published') ? 'published'
+const hhmm = (d) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+const sameDay = (a, b) => a.toDateString() === b.toDateString();
+const overall = (p) => p.targets.some(t=>t.status==='failed') ? 'failed' : p.targets.every(t=>t.status==='published') ? 'published'
   : p.targets.some(t=>t.status==='publishing') ? 'publishing' : 'scheduled';
+const stBadge = (s) => `<span class="badge st-${s}">${s[0].toUpperCase() + s.slice(1)}</span>`;
+const barColor = (p) => ({ failed:'#D93025', published:'#2E9E78', publishing:'#E0A100', scheduled:'#FF5A36' })[overall(p)];
+const weekStart = (d) => { const s = new Date(d); s.setHours(0,0,0,0); s.setDate(s.getDate() - ((s.getDay() + 6) % 7)); return s; };
+
+async function api(url, opts) {
+  const r = await fetch(url, opts);
+  if (r.status === 401) { location.href = '/login'; throw new Error('Not logged in'); }
+  return r;
+}
+const post = (url, body) => api(url, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body ?? {}) });
 
 async function load() {
-  if ((await fetch('/api/status')).status === 401) { location.href = '/login'; return; }
-  let a;
-  [posts, status, a] = await Promise.all(['/api/posts','/api/status','/api/accounts'].map(u => fetch(u).then(r=>r.json())));
-  accounts = a.accounts; connectors = a.connectors;
-  $('#mode').textContent = status.dryRun ? 'DRY RUN — nothing is posted' : 'LIVE';
-  $('#mode').className = 'badge' + (status.dryRun ? ' dry' : '');
-  render();
+  me = await (await api('/api/me')).json();
+  const [p, a] = await Promise.all([api('/api/posts').then(r => r.json()), api('/api/accounts').then(r => r.json())]);
+  posts = Array.isArray(p) ? p : []; accounts = a.accounts || []; connectors = a.connectors || []; role = a.role || 'viewer';
+  renderChrome(); render();
+}
+
+function activeBiz() { return me.businesses.find(b => b.id === me.activeBusinessId) || me.businesses[0]; }
+
+function renderChrome() {
+  const b = activeBiz();
+  $('#bizAv').textContent = (b.name.match(/\b\w/g) || ['•']).slice(0, 2).join('').toUpperCase();
+  $('#bizName').textContent = b.name;
+  $('#bizSub').textContent = `${accounts.length} account${accounts.length === 1 ? '' : 's'} · ${b.role}`;
+  $('#accCap').textContent = `ACCOUNTS IN ${b.name.toUpperCase()}`;
+  $('#sideAccts').innerHTML = accounts.length ? accounts.map(a => { const p = PLAT[a.platform] || [a.platform, '#555', '?'];
+    return `<div class="acc"><span class="c" style="background:${p[1]}">${p[2]}</span><span class="n">${esc(a.name)}</span><span class="dot" title="${a.needsReconnect ? 'Needs reconnecting' : 'Connected'}" style="background:${a.needsReconnect ? '#FF5A36' : '#3DD6A0'}"></span></div>`; }).join('')
+    : '<div class="mute" style="padding:6px 8px;color:#9AA8BD">Nothing connected yet.</div>';
+  $('#connectBtn').hidden = !canWrite();
+  $('#newBtn').hidden = !canWrite();
+  $('#meAv').textContent = (me.user.name[0] || '?').toUpperCase();
+  $('#meName').textContent = me.user.name; $('#meRole').textContent = me.user.email;
+  $('#mode').hidden = !me.dryRun; $('#mode').className = 'badge dry'; $('#mode').textContent = 'Dry run: nothing is posted';
+  $('#themeBtn').textContent = document.documentElement.dataset.theme === 'night' ? 'Day' : 'Night';
+  document.querySelectorAll('#seg button').forEach(x => x.classList.toggle('on', x.dataset.v === view));
+  document.title = `${b.name} · PostPilot`;
+}
+
+function postCard(p) {
+  const t = new Date(p.scheduledAt);
+  const dots = p.targets.map(x => `<span class="dot" title="${esc((PLAT[x.platform] || [x.platform])[0])}" style="background:${(PLAT[x.platform] || [0, '#555'])[1]}"></span>`).join('');
+  const b = document.createElement('button');
+  b.className = 'card'; b.style.setProperty('--bar', barColor(p));
+  b.innerHTML = `<span class="tm">${hhmm(t)} ${dots}</span><span class="cp">${esc(p.caption) || '<i>No caption</i>'}</span>`;
+  b.onclick = (e) => { e.stopPropagation(); openDetail(p); };
+  return b;
 }
 
 function render() {
-  $('#title').textContent = cur.toLocaleString(undefined, { month:'long', year:'numeric' });
-  const g = $('#grid'); g.innerHTML = '';
-  ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].forEach(d => g.insertAdjacentHTML('beforeend', `<div class="dow">${d}</div>`));
-  const start = new Date(cur); start.setDate(1 - ((cur.getDay() + 6) % 7));
-  const todayKey = new Date().toDateString();
-  for (let i = 0; i < 42; i++) {
-    const d = new Date(start); d.setDate(start.getDate() + i);
-    const el = document.createElement('div');
-    el.className = 'day' + (d.getMonth() !== cur.getMonth() ? ' other' : '') + (d.toDateString() === todayKey ? ' today' : '');
-    el.innerHTML = `<div class="n">${d.getDate()}</div>`;
-    el.onclick = () => openComposer(d);
-    posts.filter(p => new Date(p.scheduledAt).toDateString() === d.toDateString()).forEach(p => {
-      const c = document.createElement('div');
-      const t = new Date(p.scheduledAt);
-      c.className = 'chip ' + overall(p);
-      c.textContent = `${pad(t.getHours())}:${pad(t.getMinutes())} ${p.caption || '(no caption)'}`;
-      c.onclick = (e) => { e.stopPropagation(); openDetail(p); };
-      el.append(c);
-    });
-    g.append(el);
+  const v = $('#view'); v.innerHTML = '';
+  const today = new Date();
+  if (view === 'week') {
+    const s = weekStart(cur), e = new Date(s); e.setDate(s.getDate() + 6);
+    $('#title').textContent = s.getMonth() === e.getMonth() ? `${s.getDate()} – ${e.getDate()} ${e.toLocaleString(undefined, { month:'long' })}` : `${s.getDate()} ${s.toLocaleString(undefined, { month:'short' })} – ${e.getDate()} ${e.toLocaleString(undefined, { month:'short' })}`;
+    const wrap = document.createElement('div'); wrap.className = 'week';
+    for (let i = 0; i < 7; i++) { const d = new Date(s); d.setDate(s.getDate() + i);
+      wrap.insertAdjacentHTML('beforeend', `<div class="wh${sameDay(d, today) ? ' today' : ''}"><small>${d.toLocaleString(undefined, { weekday:'short' }).toUpperCase()}</small><b>${d.getDate()}</b></div>`); }
+    for (let i = 0; i < 7; i++) { const d = new Date(s); d.setDate(s.getDate() + i);
+      const c = document.createElement('div'); c.className = 'wc';
+      posts.filter(p => sameDay(new Date(p.scheduledAt), d)).forEach(p => c.append(postCard(p)));
+      if (canWrite()) c.onclick = () => openComposer(d);
+      wrap.append(c); }
+    v.append(wrap);
+  } else if (view === 'month') {
+    const m = new Date(cur.getFullYear(), cur.getMonth(), 1);
+    $('#title').textContent = m.toLocaleString(undefined, { month:'long', year:'numeric' });
+    const g = document.createElement('div'); g.className = 'month';
+    ['MON','TUE','WED','THU','FRI','SAT','SUN'].forEach(d => g.insertAdjacentHTML('beforeend', `<div class="dow">${d}</div>`));
+    const start = weekStart(m);
+    for (let i = 0; i < 42; i++) { const d = new Date(start); d.setDate(start.getDate() + i);
+      const el = document.createElement('div');
+      el.className = 'md' + (d.getMonth() !== m.getMonth() ? ' other' : '') + (sameDay(d, today) ? ' today' : '');
+      el.innerHTML = `<span class="n">${d.getDate()}</span>`;
+      posts.filter(p => sameDay(new Date(p.scheduledAt), d)).forEach(p => {
+        const c = document.createElement('button'); c.className = 'chip';
+        c.innerHTML = `<span class="dot" style="background:${barColor(p)}"></span>${hhmm(new Date(p.scheduledAt))} ${esc(p.caption) || '(no caption)'}`;
+        c.onclick = (e) => { e.stopPropagation(); openDetail(p); }; el.append(c); });
+      if (canWrite()) el.onclick = () => openComposer(d);
+      g.append(el); }
+    v.append(g);
+  } else {
+    $('#title').textContent = 'All posts';
+    if (!posts.length) { v.innerHTML = '<div class="empty">No posts yet. Click “New post” to schedule your first one.</div>'; }
+    let last = '';
+    for (const p of posts) { const d = new Date(p.scheduledAt), key = d.toDateString();
+      if (key !== last) { last = key; v.insertAdjacentHTML('beforeend', `<div class="dayh">${esc(d.toLocaleDateString(undefined, { weekday:'short', day:'numeric', month:'short', year:'numeric' }).toUpperCase())}</div>`); }
+      const r = document.createElement('button'); r.className = 'lrow';
+      r.innerHTML = `<b style="width:52px">${hhmm(d)}</b><span style="display:flex;gap:6px;min-width:150px">${p.targets.map(x => `<span class="badge" style="background:${(PLAT[x.platform] || [0, '#555'])[1]};color:#fff">${esc((PLAT[x.platform] || [x.platform])[0])}</span>`).join('')}</span><span style="flex:1;min-width:180px;font-weight:600">${esc(p.caption) || '<i>No caption</i>'}</span>${stBadge(overall(p))}`;
+      r.onclick = () => openDetail(p); v.append(r); }
   }
+  $('#subtitle').textContent = `${activeBiz().name} · ${posts.length} post${posts.length === 1 ? '' : 's'}`;
 }
 
+function shift(dir) {
+  if (view === 'month') cur = new Date(cur.getFullYear(), cur.getMonth() + dir, 1); else cur.setDate(cur.getDate() + dir * 7);
+  render();
+}
+$('#prev').onclick = () => shift(-1); $('#next').onclick = () => shift(1); $('#today').onclick = () => { cur = new Date(); render(); };
+$('#seg').onclick = (e) => { const v = e.target.dataset?.v; if (!v) return; view = v; localStorage.setItem('pp_view', v); renderChrome(); render(); };
+
+// ---- composer ----
 function openComposer(day) {
-  const f = $('#form'); f.reset(); $('#err').textContent = '';
-  const d = new Date(day); if (d < new Date()) { const n = new Date(); d.setFullYear(n.getFullYear(), n.getMonth(), n.getDate()); }
-  d.setHours(d.getHours() || 9, 0, 0, 0); if (d < new Date()) d.setTime(Date.now() + 10*60000);
-  f.when.value = toLocalInput(d);
-  $('#plats').innerHTML = accounts.length ? accounts.map(a =>
-    `<label><input type="checkbox" value="${a.id}"><span>${PLATFORMS[a.platform]} · ${esc(a.name)}${a.needsReconnect ? ' (reconnect)' : ''}</span></label>`).join('')
-    : '<span class="pending">No accounts yet. Use the Accounts button to connect one.</span>';
+  const f = $('#form'); f.reset(); $('#err').textContent = ''; setFile(null);
+  $('#cmpFor').textContent = `for ${activeBiz().name}`;
+  const d = new Date(day); const n = new Date();
+  if (d < n) d.setFullYear(n.getFullYear(), n.getMonth(), n.getDate());
+  d.setHours(d.getHours() || 9, 0, 0, 0); if (d < n) d.setTime(Date.now() + 10 * 60000);
+  $('#when').value = toLocalInput(d);
+  $('#plats').innerHTML = accounts.length ? accounts.map(a => { const p = PLAT[a.platform] || [a.platform, '#555', '?'];
+    return `<label class="pill"><input type="checkbox" value="${a.id}"><span class="c" style="background:${p[1]}">${p[2]}</span>${esc(a.name)}${a.needsReconnect ? ' (reconnect)' : ''}</label>`; }).join('')
+    : '<span class="mute">No accounts yet. Connect one from the sidebar first.</span>';
   $('#composer').showModal();
 }
-
 $('#form').onsubmit = async (e) => {
   e.preventDefault();
-  const f = e.target, btn = f.querySelector('button:not([type=button])');
-  const fail = (m) => { $('#err').textContent = m; btn.disabled = false; btn.textContent = 'Schedule'; };
+  const btn = $('#schedBtn'), fail = (m) => { $('#err').textContent = m; btn.disabled = false; btn.textContent = 'Schedule'; };
   btn.disabled = true; btn.textContent = 'Working…'; $('#err').textContent = '';
-  const body = {
-    caption: f.caption.value,
-    accountIds: [...document.querySelectorAll('#plats input:checked')].map(i => i.value),
-    scheduledAt: new Date(f.when.value).toISOString(),
-  };
-  const file = f.media.files[0];
+  const body = { caption: $('#caption').value, accountIds: [...document.querySelectorAll('#plats input:checked')].map(i => i.value), scheduledAt: new Date($('#when').value).toISOString() };
+  const file = picked;
   if (file) {
-    btn.textContent = 'Uploading…';
-    const r = await fetch('/api/upload', { method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({ filename: file.name, contentType: file.type }) });
+    btn.textContent = 'Uploading…'; $('#upbar').hidden = false; $('#upfill').style.width = '0';
+    const r = await post('/api/upload', { filename: file.name, contentType: file.type, size: file.size });
     if (!r.ok) return fail((await r.json()).error);
     const up = await r.json();
-    const put = await fetch(up.uploadUrl, { method:'PUT', headers:{'Content-Type': file.type}, body: file }).catch(() => null);
-    if (!put || !put.ok) return fail('Upload failed (check the S3 bucket CORS settings)');
+    const ok = await putWithProgress(up.uploadUrl, file, (f) => { $('#upfill').style.width = Math.round(f * 100) + '%'; btn.textContent = `Uploading ${Math.round(f * 100)}%`; });
+    if (!ok) return fail('Upload failed. Check your connection, and the S3 bucket CORS settings.');
     body.mediaKey = up.key; body.mediaType = up.mediaType;
   }
-  const r = await fetch('/api/posts', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) });
+  const r = await post('/api/posts', body);
   if (!r.ok) return fail((await r.json()).error);
-  btn.disabled = false; btn.textContent = 'Schedule';
-  $('#composer').close(); load();
+  btn.disabled = false; btn.textContent = 'Schedule'; $('#upbar').hidden = true; $('#composer').close(); load();
 };
 
+// ---- media picker: drag and drop, click, paste ----
+const MAX = { image: 30, video: 500 }, OKTYPE = /^(image\/(jpeg|png|webp|gif)|video\/(mp4|quicktime|webm|x-m4v))$/;
+let picked = null, prevUrl = null;
+const fmtSize = (n) => n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
+function setFile(file) {
+  if (prevUrl) { URL.revokeObjectURL(prevUrl); prevUrl = null; }
+  picked = null; $('#upbar').hidden = true; $('#media').value = '';
+  if (file) {
+    const kind = file.type.startsWith('video/') ? 'video' : 'image';
+    if (!OKTYPE.test(file.type)) { $('#err').textContent = 'Use a JPG, PNG, WebP or GIF image, or an MP4, MOV or WebM video'; file = null; }
+    else if (file.size > MAX[kind] * 1048576) { $('#err').textContent = `${kind === 'video' ? 'Videos' : 'Images'} can be at most ${MAX[kind]} MB`; file = null; }
+    else $('#err').textContent = '';
+  }
+  picked = file;
+  $('#dropEmpty').hidden = !!file; $('#dropFile').hidden = !file; $('#drop').style.cursor = file ? 'default' : 'pointer';
+  if (!file) return;
+  prevUrl = URL.createObjectURL(file);
+  $('#dropPrev').innerHTML = file.type.startsWith('video/') ? `<video src="${prevUrl}" muted playsinline></video>` : `<img alt="" src="${prevUrl}">`;
+  $('#fname').textContent = file.name; $('#fsize').textContent = fmtSize(file.size) + ' · ' + (file.type.startsWith('video/') ? 'video' : 'image');
+}
+function putWithProgress(url, file, onProgress) {
+  return new Promise((resolve) => {
+    const x = new XMLHttpRequest(); x.open('PUT', url); x.setRequestHeader('Content-Type', file.type);
+    x.upload.onprogress = (e) => e.lengthComputable && onProgress(e.loaded / e.total);
+    x.onload = () => resolve(x.status >= 200 && x.status < 300); x.onerror = () => resolve(false);
+    x.send(file);
+  });
+}
+const drop = $('#drop');
+drop.onclick = (e) => { if (!picked && !e.target.closest('button')) $('#media').click(); };
+drop.onkeydown = (e) => { if ((e.key === 'Enter' || e.key === ' ') && !picked) { e.preventDefault(); $('#media').click(); } };
+$('#media').onchange = (e) => setFile(e.target.files[0] || null);
+$('#fremove').onclick = (e) => { e.stopPropagation(); setFile(null); };
+['dragenter', 'dragover'].forEach(t => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave', 'drop'].forEach(t => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', (e) => { const f = e.dataTransfer.files[0]; if (f) setFile(f); });
+document.addEventListener('paste', (e) => { if (!$('#composer').open) return; const f = [...(e.clipboardData?.files || [])][0]; if (f) { e.preventDefault(); setFile(f); } });
+// dropping a file anywhere on the planner opens the composer with it attached
+const hasFiles = (e) => [...(e.dataTransfer?.types || [])].includes('Files');
+document.addEventListener('dragover', (e) => { if (hasFiles(e)) { e.preventDefault(); if (!$('#composer').open && canWrite()) document.body.classList.add('dragging'); } });
+document.addEventListener('dragleave', (e) => { if (!e.relatedTarget) document.body.classList.remove('dragging'); });
+document.addEventListener('drop', (e) => {
+  document.body.classList.remove('dragging');
+  if (!hasFiles(e) || $('#composer').open || e.target.closest('dialog') || !canWrite()) return;
+  e.preventDefault(); const f = e.dataTransfer.files[0]; openComposer(new Date()); if (f) setFile(f);
+});
+$('#cancel').onclick = () => $('#composer').close();
+$('#newBtn').onclick = () => openComposer(new Date());
+
+// ---- post detail ----
 function openDetail(p) {
-  const media = p.mediaUrl ? (p.media_type === 'video'
-    ? `<video class="prev" controls src="${p.mediaUrl}"></video>` : `<img class="prev" src="${p.mediaUrl}">`) : '';
+  const media = p.mediaUrl ? (p.mediaType === 'video' ? `<video class="prev" controls src="${esc(p.mediaUrl)}"></video>` : `<img class="prev" alt="" src="${esc(p.mediaUrl)}">`) : '';
+  const failed = p.targets.some(t => t.status === 'failed');
   $('#detailBody').innerHTML = `
-    <h3 style="margin:0 0 4px">${new Date(p.scheduledAt).toLocaleString()}</h3>
-    <p style="white-space:pre-wrap">${p.caption.replace(/</g,'&lt;') || '<i>No caption</i>'}</p>${media}
-    <div style="margin-top:12px">${p.targets.map(t => `<div class="t"><span>${PLATFORMS[t.platform]} · ${esc(t.accountName || 'disconnected')}</span>
-      <span>${t.status}${t.error ? ` — <span style="color:var(--bad)">${t.error.replace(/</g,'&lt;')}</span>` : ''}</span></div>`).join('')}</div>
-    <div class="row">
-      ${p.targets.some(t=>t.status==='failed') ? '<button id="retry">Retry</button>' : ''}
-      <button class="danger" id="del">Delete</button><button class="ghost" id="close">Close</button>
-    </div>`;
+    <h3>${esc(new Date(p.scheduledAt).toLocaleString())}</h3>
+    <p style="white-space:pre-wrap;margin:8px 0">${esc(p.caption) || '<i>No caption</i>'}</p>${media}
+    <div style="margin-top:12px">${p.targets.map(t => `<div class="line"><span style="display:flex;gap:8px;align-items:center"><span class="dot" style="background:${(PLAT[t.platform] || [0, '#555'])[1]}"></span>${esc((PLAT[t.platform] || [t.platform])[0])} · ${esc(t.accountName || 'disconnected')}</span>
+      <span>${stBadge(t.status)}</span></div>${t.error ? `<div class="mute" style="color:var(--bad);padding:4px 0">${esc(t.error)}</div>` : ''}`).join('')}</div>
+    ${canWrite() ? `<label class="l" for="rs">Reschedule</label><div style="display:flex;gap:8px"><input type="datetime-local" id="rs" value="${toLocalInput(new Date(p.scheduledAt))}"><button class="btn" id="rsBtn">Save</button></div>` : ''}
+    <div class="row">${canWrite() && failed ? '<button class="btn p" id="retry">Retry failed</button>' : ''}${canWrite() ? '<button class="btn d" id="del">Delete</button>' : ''}<button class="btn" id="close">Close</button></div>`;
   $('#detail').showModal();
   $('#close').onclick = () => $('#detail').close();
-  $('#del').onclick = async () => { if (confirm('Delete this post?')) { await fetch('/api/posts/'+p.id, {method:'DELETE'}); $('#detail').close(); load(); } };
-  if ($('#retry')) $('#retry').onclick = async () => { await fetch(`/api/posts/${p.id}/retry`, {method:'POST'}); $('#detail').close(); load(); };
+  if ($('#del')) $('#del').onclick = async () => { if (confirm('Delete this post?')) { await api('/api/posts/' + p.id, { method:'DELETE' }); $('#detail').close(); load(); } };
+  if ($('#retry')) $('#retry').onclick = async () => { await post(`/api/posts/${p.id}/retry`); $('#detail').close(); load(); };
+  if ($('#rsBtn')) $('#rsBtn').onclick = async () => { await api('/api/posts/' + p.id, { method:'PATCH', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ scheduledAt: new Date($('#rs').value).toISOString() }) }); $('#detail').close(); load(); };
 }
 
+// ---- accounts ----
 function openAccounts(flash) {
+  const b = activeBiz();
+  $('#acctFor').textContent = `in ${b.name}`;
   $('#flash').innerHTML = flash ? `<div class="flash ${flash.ok ? 'ok' : 'bad'}">${esc(flash.msg)}</div>` : '';
-  $('#acctList').innerHTML = accounts.length ? accounts.map(a => `<div class="acct">
-      <span>${PLATFORMS[a.platform]} · ${esc(a.name)}${a.needsReconnect ? ' <b style="color:var(--bad)">needs reconnect</b>' : ''}</span>
-      <button class="ghost" data-rm="${a.id}">Disconnect</button></div>`).join('')
-    : '<div class="pending">Nothing connected yet.</div>';
-  $('#connectors').innerHTML = connectors.map(c => `<div class="conn">
-      <div style="display:flex;justify-content:space-between;align-items:center"><span>${c.label}</span>
-      ${c.configured ? `<a href="/auth/${c.id}/start"><button type="button">Connect</button></a>` : '<span class="badge">not set up</span>'}</div>
-      <small>${c.configured ? '' : `Add ${c.missing.join(', ')} to .env, restart. `}Redirect URI: ${esc(c.redirectUri)}</small></div>`).join('')
-    + `<div class="conn"><div style="display:flex;gap:8px"><input id="igToken" type="password" placeholder="Paste Instagram access token" style="flex:1"><button type="button" id="igTokenBtn">Add</button></div>
-      <input id="igUserId" placeholder="Instagram account ID (for business/system-user tokens)" value="17841474530523940" style="margin-top:8px;width:100%">
-      <small>Paste an Instagram token, or a business system-user token plus the Instagram account ID.</small></div>`
-    + (status.dryRun ? '<div class="conn"><button type="button" class="ghost" id="demo">Add demo accounts (dry-run testing)</button></div>' : '');
-  document.querySelectorAll('[data-rm]').forEach(b => b.onclick = async () => {
+  $('#acctList').innerHTML = accounts.length ? accounts.map(a => `<div class="line"><span style="display:flex;gap:8px;align-items:center"><span class="dot" style="background:${(PLAT[a.platform] || [0, '#555'])[1]}"></span>${esc((PLAT[a.platform] || [a.platform])[0])} · ${esc(a.name)}${a.needsReconnect ? ' <b style="color:var(--bad)">needs reconnecting</b>' : ''}</span>
+      ${canWrite() ? `<button class="btn" data-rm="${a.id}">Disconnect</button>` : ''}</div>`).join('') : '<div class="mute" style="padding:10px 0">Nothing connected yet.</div>';
+  $('#connectors').innerHTML = canWrite() ? connectors.map(c => `<div class="line"><span>${esc(c.label)}<small>${c.configured ? '' : `Add ${esc(c.missing.join(', '))} to the environment. `}Redirect URI: ${esc(c.redirectUri)}</small></span>
+      ${c.configured ? `<a href="/auth/${c.id}/start"><button type="button" class="btn p" style="height:38px;font-size:13px">Connect</button></a>` : '<span class="badge st-publishing">not set up</span>'}</div>`).join('')
+    + `<details><summary>Connect Instagram with an access token</summary>
+        <input type="password" id="igToken" placeholder="Paste access token" style="margin-top:8px" autocomplete="off">
+        <input type="text" id="igUserId" placeholder="Instagram account ID (for business tokens)" style="margin-top:8px">
+        <div class="row" style="margin-top:8px"><button type="button" class="btn" id="igTokenBtn">Add</button></div></details>`
+    + (me.dryRun ? '<div class="row" style="justify-content:flex-start"><button type="button" class="btn" id="demo">Add demo accounts (dry run)</button></div>' : '')
+    : '<div class="mute">Viewers cannot connect accounts.</div>';
+  document.querySelectorAll('[data-rm]').forEach(x => x.onclick = async () => {
     if (!confirm('Disconnect this account? Its queued posts will be marked failed.')) return;
-    await fetch('/api/accounts/' + b.dataset.rm, { method:'DELETE' }); await load(); openAccounts();
+    await api('/api/accounts/' + x.dataset.rm, { method:'DELETE' }); await load(); openAccounts();
   });
-  $('#igTokenBtn').onclick = async () => {
-    const r = await fetch('/api/accounts/instagram-token', { method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({ accessToken: $('#igToken').value, igUserId: $('#igUserId').value }) });
+  if ($('#igTokenBtn')) $('#igTokenBtn').onclick = async () => {
+    const r = await post('/api/accounts/instagram-token', { accessToken: $('#igToken').value, igUserId: $('#igUserId').value });
     const j = await r.json().catch(() => ({}));
     await load(); openAccounts(r.ok ? { ok:true, msg:`Connected ${j.name}` } : { ok:false, msg:j.error || 'Failed' });
   };
-  if ($('#demo')) $('#demo').onclick = async () => { await fetch('/api/accounts/demo', { method:'POST' }); await load(); openAccounts(); };
+  if ($('#demo')) $('#demo').onclick = async () => { await post('/api/accounts/demo'); await load(); openAccounts(); };
   if (!$('#accounts').open) $('#accounts').showModal();
 }
-$('#acctBtn').onclick = () => openAccounts();
-$('#logoutBtn').onclick = async () => { await fetch('/api/logout', { method:'POST' }); location.href = '/login'; };
-$('#acctClose').onclick = () => $('#accounts').close();
+$('#navAccounts').onclick = () => openAccounts(); $('#connectBtn').onclick = () => openAccounts(); $('#acctClose').onclick = () => $('#accounts').close();
 
-$('#newBtn').onclick = () => openComposer(new Date());
-$('#cancel').onclick = () => $('#composer').close();
-$('#prev').onclick = () => { cur.setMonth(cur.getMonth()-1); render(); };
-$('#next').onclick = () => { cur.setMonth(cur.getMonth()+1); render(); };
-$('#today').onclick = () => { cur = new Date(); cur.setDate(1); render(); };
+// ---- businesses ----
+function toggleMenu(open) {
+  const m = $('#bizMenu'); m.hidden = !open; $('#bizBtn').setAttribute('aria-expanded', open);
+  if (!open) return;
+  m.innerHTML = me.businesses.map(b => `<button data-biz="${b.id}"><span class="av" style="width:26px;height:26px;font-size:11px">${esc((b.name.match(/\b\w/g) || ['•']).slice(0, 2).join('').toUpperCase())}</span>${esc(b.name)}${b.id === me.activeBusinessId ? ' ✓' : ''}</button>`).join('')
+    + '<hr><button id="newBiz">+ New business</button>';
+  m.querySelectorAll('[data-biz]').forEach(x => x.onclick = async () => { await post('/api/businesses/switch', { id: x.dataset.biz }); toggleMenu(false); await load(); });
+  $('#newBiz').onclick = () => { toggleMenu(false); openBiz(true); };
+}
+$('#bizBtn').onclick = (e) => { e.stopPropagation(); toggleMenu($('#bizMenu').hidden); };
+document.addEventListener('click', (e) => { if (!e.target.closest('.biz')) toggleMenu(false); });
+
+let bizCreating = false;
+function openBiz(create) {
+  bizCreating = create; const b = activeBiz(), isOwner = b.role === 'owner';
+  $('#bizTitle').textContent = create ? 'New business' : 'Business settings';
+  $('#bizInput').value = create ? '' : b.name; $('#bizInput').disabled = !create && !isOwner;
+  $('#tzWrap').hidden = create;
+  const zones = (Intl.supportedValuesOf ? Intl.supportedValuesOf('timeZone') : ['UTC']).concat('UTC');
+  $('#tzSel').innerHTML = [...new Set(zones)].map(z => `<option${z === b.timezone ? ' selected' : ''}>${esc(z)}</option>`).join('');
+  $('#tzSel').disabled = !isOwner; $('#bizDel').hidden = create || !isOwner || me.businesses.length < 2; $('#bizErr').textContent = '';
+  $('#bizDlg').showModal();
+}
+$('#bizForm').onsubmit = async (e) => {
+  e.preventDefault(); $('#bizErr').textContent = '';
+  const r = bizCreating ? await post('/api/businesses', { name: $('#bizInput').value })
+    : await api('/api/businesses/' + activeBiz().id, { method:'PATCH', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ name: $('#bizInput').value, timezone: $('#tzSel').value }) });
+  if (!r.ok) { $('#bizErr').textContent = (await r.json()).error; return; }
+  $('#bizDlg').close(); load();
+};
+$('#bizDel').onclick = async () => {
+  if (!confirm(`Delete "${activeBiz().name}"? Its accounts, queued posts and calendar are removed. This cannot be undone.`)) return;
+  const r = await api('/api/businesses/' + activeBiz().id, { method:'DELETE' });
+  if (!r.ok) { $('#bizErr').textContent = (await r.json()).error; return; }
+  $('#bizDlg').close(); load();
+};
+$('#bizCancel').onclick = () => $('#bizDlg').close(); $('#navSettings').onclick = () => openBiz(false);
+
+// ---- Claude / MCP ----
+let lastToken = '';
+async function openClaude(newToken) {
+  const { tokens } = await (await api('/api/tokens')).json();
+  const url = location.origin + '/api/mcp', tok = newToken || 'YOUR_TOKEN';
+  $('#newTok').hidden = !newToken;
+  if (newToken) $('#newTok').innerHTML = `Copy this token now. It is shown only once:<br><b>${esc(newToken)}</b>`;
+  $('#tokList').innerHTML = tokens.length ? tokens.map(t => `<div class="line"><span>${esc(t.name)}<small>Created ${esc(new Date(t.createdAt).toLocaleDateString())}</small></span><button class="btn d" data-rev="${t.id}" style="height:34px">Revoke</button></div>`).join('') : '<div class="mute" style="padding:10px 0">No tokens yet.</div>';
+  $('#cmdCode').textContent = `claude mcp add --transport http postpilot ${url} --header "Authorization: Bearer ${tok}"`;
+  $('#cmdDesk').textContent = JSON.stringify({ mcpServers: { postpilot: { command: 'npx', args: ['-y', 'mcp-remote', url, '--header', 'Authorization: Bearer ${PP_TOKEN}'], env: { PP_TOKEN: tok } } } }, null, 2);
+  document.querySelectorAll('[data-rev]').forEach(x => x.onclick = async () => { if (confirm('Revoke this token? Anything using it stops working.')) { await api('/api/tokens?id=' + x.dataset.rev, { method:'DELETE' }); openClaude(); } });
+  if (!$('#claudeDlg').open) $('#claudeDlg').showModal();
+}
+$('#navClaude').onclick = () => openClaude();
+$('#tokMake').onclick = async () => { const r = await post('/api/tokens', { name: $('#tokName').value }); const j = await r.json(); $('#tokName').value = ''; openClaude(j.token); };
+$('#claudeClose').onclick = () => $('#claudeDlg').close();
+$('#themeBtn').onclick = () => { const t = document.documentElement.dataset.theme === 'night' ? 'day' : 'night'; document.documentElement.dataset.theme = t; localStorage.setItem('pp_theme', t); renderChrome(); };
+$('#logoutBtn').onclick = async () => { await post('/api/logout'); location.href = '/login'; };
+
 load().then(() => {
   const q = new URLSearchParams(location.search);
   if (q.has('connected') || q.has('error')) {
     openAccounts(q.has('error') ? { ok:false, msg:q.get('error') } : { ok:true, msg:'Connected: ' + q.get('connected') });
     history.replaceState(null, '', '/');
   }
-});
-setInterval(load, 15000);
+}).catch(() => {});
+setInterval(() => { if (!document.querySelector('dialog[open]')) load().catch(() => {}); }, 15000);
 </script>
 </body>
 </html>
