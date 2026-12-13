@@ -197,11 +197,19 @@ function openAccounts(flash) {
       <div style="display:flex;justify-content:space-between;align-items:center"><span>${c.label}</span>
       ${c.configured ? `<a href="/auth/${c.id}/start"><button type="button">Connect</button></a>` : '<span class="badge">not set up</span>'}</div>
       <small>${c.configured ? '' : `Add ${c.missing.join(', ')} to .env, restart. `}Redirect URI: ${esc(c.redirectUri)}</small></div>`).join('')
+    + `<div class="conn"><div style="display:flex;gap:8px"><input id="igToken" type="password" placeholder="Paste Instagram access token" style="flex:1"><button type="button" id="igTokenBtn">Add</button></div>
+      <small>Instagram without the login dialog: Meta dashboard → your app → Instagram use case → Generate token.</small></div>`
     + (status.dryRun ? '<div class="conn"><button type="button" class="ghost" id="demo">Add demo accounts (dry-run testing)</button></div>' : '');
   document.querySelectorAll('[data-rm]').forEach(b => b.onclick = async () => {
     if (!confirm('Disconnect this account? Its queued posts will be marked failed.')) return;
     await fetch('/api/accounts/' + b.dataset.rm, { method:'DELETE' }); await load(); openAccounts();
   });
+  $('#igTokenBtn').onclick = async () => {
+    const r = await fetch('/api/accounts/instagram-token', { method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ accessToken: $('#igToken').value }) });
+    const j = await r.json().catch(() => ({}));
+    await load(); openAccounts(r.ok ? { ok:true, msg:`Connected ${j.name}` } : { ok:false, msg:j.error || 'Failed' });
+  };
   if ($('#demo')) $('#demo').onclick = async () => { await fetch('/api/accounts/demo', { method:'POST' }); await load(); openAccounts(); };
   if (!$('#accounts').open) $('#accounts').showModal();
 }
