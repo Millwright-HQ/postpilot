@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
 import { COOKIE, validSession } from '@/lib/session.js';
 
-// Everything requires the owner session except the login page/endpoint and static assets.
+// Everything requires the owner session except the login page/endpoint, the public privacy/terms pages
+// (Meta and TikTok must be able to fetch them) and static assets.
 // (Local-dev media is public on purpose: it mimics S3 URLs that platforms fetch.)
 export function proxy(request) {
   const { pathname } = request.nextUrl;
@@ -12,5 +13,5 @@ export function proxy(request) {
 }
 
 export const config = {
-  matcher: ['/((?!login|api/login|media/|_next/|favicon.ico).*)'],
+  matcher: ['/((?!login|api/login|privacy|terms|media/|_next/|favicon.ico).*)'],
 };
