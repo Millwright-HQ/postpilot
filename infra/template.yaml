@@ -32,6 +32,16 @@ Parameters:
     Default: 'true'
     AllowedValues: ['true', 'false']
     Description: While 'true' the publisher only logs; nothing is posted. Set to 'false' to go live.
+  TikTokPrivacy:
+    Type: String
+    Default: PUBLIC_TO_EVERYONE
+    AllowedValues: [PUBLIC_TO_EVERYONE, MUTUAL_FOLLOW_FRIENDS, FOLLOWER_OF_CREATOR, SELF_ONLY]
+    Description: Who can see TikTok posts. Apps that have not passed TikTok's audit must use SELF_ONLY.
+  YouTubePrivacy:
+    Type: String
+    Default: public
+    AllowedValues: [public, unlisted, private]
+    Description: Visibility of YouTube uploads. Unverified API projects are locked to private.
   AlertEmail:
     Type: String
     Description: Email that gets an alert when AWS spend passes the budget below.
@@ -239,6 +249,8 @@ Resources:
         Variables:
           APP_NAME: !Ref AppName
           DRY_RUN: !Ref DryRun
+          TIKTOK_PRIVACY: !Ref TikTokPrivacy
+          YT_PRIVACY: !Ref YouTubePrivacy
           ACCOUNTS_TABLE: !Ref AccountsTable
           POSTS_TABLE: !Ref PostsTable
           TARGETS_TABLE: !Ref TargetsTable
