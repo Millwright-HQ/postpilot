@@ -97,6 +97,12 @@
   .line { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 0; border-bottom:1px solid var(--line2); font-size:13px; }
   .line small { display:block; color:var(--mute); margin-top:2px; word-break:break-all; }
   .mute { color:var(--mute); font-size:13px; }
+  .ttbox { margin-top:14px; padding:12px 14px; border:1px solid var(--line); border-radius:12px; }
+  .ttbox .who { font-weight:600; font-size:13px; }
+  .ttbox .opt { display:flex; gap:8px; align-items:flex-start; margin:8px 0; font-size:14px; }
+  .ttbox .opt input { width:auto; margin-top:3px; }
+  .ttbox .opt.off { opacity:.5; }
+  .ttbox .note { font-size:12px; color:var(--mute); margin-top:6px; }
   .drop { border:1.5px dashed var(--input); border-radius:14px; padding:18px; text-align:center; color:var(--mute); cursor:pointer; background:var(--bg); transition:border-color .15s, background .15s; }
   .drop:hover, .drop.over { border-color:var(--accent); background:var(--tint); } .drop b { color:var(--ink); }
   .drop small { display:block; margin-top:4px; font-size:12px; }
@@ -168,6 +174,25 @@
     </div>
     <input type="file" id="media" hidden accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/quicktime,video/webm">
     <div class="bar" id="upbar" hidden><i id="upfill"></i></div>
+    <div class="ttbox" id="ttBox" hidden>
+      <label class="l" style="margin-top:0">TikTok</label>
+      <div class="who" id="ttWho"></div>
+      <div class="err" id="ttErr" role="alert" style="min-height:0"></div>
+      <label class="l" for="ttPrivacy">Who can view this video</label>
+      <select id="ttPrivacy"></select>
+      <label class="l">Allow users to</label>
+      <label class="opt" id="ttCommentRow"><input type="checkbox" id="ttComment"> Comment</label>
+      <label class="opt" id="ttDuetRow"><input type="checkbox" id="ttDuet"> Duet</label>
+      <label class="opt" id="ttStitchRow"><input type="checkbox" id="ttStitch"> Stitch</label>
+      <label class="opt" style="margin-top:12px"><input type="checkbox" id="ttDisclose"> <span><b>Disclose video content</b><br><span class="mute">Turn on to disclose that this video promotes goods or services in exchange for something of value. Your video could promote yourself, a third party, or both.</span></span></label>
+      <div id="ttDiscBox" hidden style="padding-left:24px">
+        <label class="opt"><input type="checkbox" id="ttYourBrand"> <span><b>Your brand</b><br><span class="mute">You are promoting yourself or your own business. This video will be classified as Brand Organic.</span></span></label>
+        <label class="opt"><input type="checkbox" id="ttBranded"> <span><b>Branded content</b><br><span class="mute">You are promoting another brand or a third party. This video will be classified as Branded Content.</span></span></label>
+        <div class="note" id="ttLabel"></div>
+      </div>
+      <div class="note" id="ttConsent"></div>
+      <div class="note">After you publish, it may take a few minutes for the video to show up on your TikTok profile.</div>
+    </div>
     <label class="l" for="when">Publish at (your local time)</label><input type="datetime-local" id="when" required>
     <div class="err" id="err" role="alert"></div>
     <div class="row"><button type="button" class="btn" id="cancel">Cancel</button><button class="btn p" id="schedBtn">Schedule</button></div>
@@ -331,6 +356,7 @@ function openComposer(day) {
   $('#plats').innerHTML = accounts.length ? accounts.map(a => { const p = PLAT[a.platform] || [a.platform, '#555', '?'];
     return `<label class="pill"><input type="checkbox" value="${a.id}"><span class="c" style="background:${p[1]}">${p[2]}</span>${esc(a.name)}${a.needsReconnect ? ' (reconnect)' : ''}</label>`; }).join('')
     : '<span class="mute">No accounts yet. Connect one from the sidebar first.</span>';
+  ttInfo = {}; ttReset(); ttRefresh();
   $('#composer').showModal();
 }
 $('#form').onsubmit = async (e) => {
@@ -338,6 +364,7 @@ $('#form').onsubmit = async (e) => {
   const btn = $('#schedBtn'), fail = (m) => { $('#err').textContent = m; btn.disabled = false; btn.textContent = 'Schedule'; };
   btn.disabled = true; btn.textContent = 'Working…'; $('#err').textContent = '';
   const body = { caption: $('#caption').value, accountIds: [...document.querySelectorAll('#plats input:checked')].map(i => i.value), scheduledAt: new Date($('#when').value).toISOString() };
+  if (ttSelected().length) { const m = ttProblem(); if (m) return fail(m); body.tiktok = ttSettings(); }
   const file = picked;
   if (file) {
     btn.textContent = 'Uploading…'; $('#upbar').hidden = false; $('#upfill').style.width = '0';
@@ -353,9 +380,78 @@ $('#form').onsubmit = async (e) => {
   btn.disabled = false; btn.textContent = 'Schedule'; $('#upbar').hidden = true; $('#composer').close(); load();
 };
 
+// ---- TikTok posting screen (TikTok's Direct Post guidelines) ----
+// Fetches creator info when a TikTok account is picked; privacy has no default and must come from the creator's options;
+// interactions start off and are greyed out when the creator has them off; commercial content disclosure; consent line.
+const TT_PRIV = { PUBLIC_TO_EVERYONE: 'Everyone', MUTUAL_FOLLOW_FRIENDS: 'Friends', FOLLOWER_OF_CREATOR: 'Followers', SELF_ONLY: 'Only me' };
+const TT_MUSIC = '<a href="https://www.tiktok.com/legal/page/global/music-usage-confirmation/en" target="_blank" rel="noopener">Music Usage Confirmation</a>';
+const TT_BC = '<a href="https://www.tiktok.com/legal/page/global/bc-policy/en" target="_blank" rel="noopener">Branded Content Policy</a>';
+let ttInfo = {};
+const ttSelected = () => [...document.querySelectorAll('#plats input:checked')].map(i => accounts.find(a => a.id === i.value)).filter(a => a && a.platform === 'tiktok');
+function ttReset() {
+  for (const id of ['ttComment', 'ttDuet', 'ttStitch', 'ttDisclose', 'ttYourBrand', 'ttBranded']) $('#' + id).checked = false;
+  $('#ttPrivacy').innerHTML = ''; $('#ttErr').textContent = '';
+}
+async function ttLoad(a) {
+  if (ttInfo[a.id]) return;
+  ttInfo[a.id] = { loading: true };
+  try {
+    const r = await fetch('/api/accounts/' + a.id + '/tiktok-creator');
+    const j = await r.json();
+    ttInfo[a.id] = r.ok ? j : { error: j.error || 'TikTok error' };
+  } catch { ttInfo[a.id] = { error: 'Network error' }; }
+  ttRefresh();
+}
+function ttProblem() {
+  const sel = ttSelected(); if (!sel.length) return '';
+  if (sel.some(a => !ttInfo[a.id] || ttInfo[a.id].loading)) return 'Loading your TikTok account details…';
+  const bad = sel.find(a => ttInfo[a.id].error);
+  if (bad) return `TikTok says ${bad.name} can't post right now. Please try again later.`;
+  if (picked && !picked.type.startsWith('video/')) return 'TikTok posts need a video.';
+  const max = Math.min(...sel.map(a => ttInfo[a.id].maxVideoPostDurationSec || Infinity));
+  if (pickedDur && isFinite(max) && pickedDur > max) return `This video is ${Math.round(pickedDur)}s long. TikTok allows up to ${max}s for this account.`;
+  if (!$('#ttPrivacy').value) return 'Choose who can view the TikTok video.';
+  if ($('#ttDisclose').checked && !$('#ttYourBrand').checked && !$('#ttBranded').checked) return 'You need to indicate if your content promotes yourself, a third party, or both.';
+  return '';
+}
+function ttSettings() {
+  return { privacyLevel: $('#ttPrivacy').value, allowComment: $('#ttComment').checked, allowDuet: $('#ttDuet').checked, allowStitch: $('#ttStitch').checked,
+    discloseCommercial: $('#ttDisclose').checked, yourBrand: $('#ttYourBrand').checked, brandedContent: $('#ttBranded').checked };
+}
+function ttRefresh() {
+  const sel = ttSelected(), btn = $('#schedBtn');
+  $('#ttBox').hidden = !sel.length;
+  if (!sel.length) { btn.disabled = false; btn.title = ''; return; }
+  sel.forEach(ttLoad);
+  const infos = sel.map(a => ttInfo[a.id]).filter(i => i && !i.loading && !i.error);
+  $('#ttWho').textContent = 'Posting to ' + sel.map(a => { const i = ttInfo[a.id]; return i?.nickname ? `${i.nickname}${i.username ? ' (@' + i.username + ')' : ''}` : a.name; }).join(', ');
+  const bad = sel.find(a => ttInfo[a.id]?.error);
+  $('#ttErr').textContent = bad ? `TikTok says ${bad.name} can't post right now. Please try again later.` : '';
+  // privacy: only levels every selected creator allows, no default
+  const allowed = infos.length ? Object.keys(TT_PRIV).filter(k => infos.every(i => i.privacyLevelOptions.includes(k))) : [];
+  const cur = $('#ttPrivacy').value, branded = $('#ttDisclose').checked && $('#ttBranded').checked;
+  $('#ttPrivacy').innerHTML = '<option value="" disabled' + (allowed.includes(cur) ? '' : ' selected') + '>Choose who can view this video</option>' +
+    allowed.map(k => { const off = branded && k === 'SELF_ONLY';
+      return `<option value="${k}"${off ? ' disabled title="Branded content visibility cannot be set to private."' : ''}${k === cur && !off ? ' selected' : ''}>${TT_PRIV[k]}${off ? ' (not allowed for branded content)' : ''}</option>`; }).join('');
+  // interactions: off by default, greyed out when the creator turned them off in TikTok
+  for (const [k, id] of [['commentDisabled', 'ttComment'], ['duetDisabled', 'ttDuet'], ['stitchDisabled', 'ttStitch']]) {
+    const off = infos.some(i => i[k]); $('#' + id).disabled = off; if (off) $('#' + id).checked = false; $('#' + id + 'Row').classList.toggle('off', off);
+  }
+  // commercial content disclosure
+  $('#ttDiscBox').hidden = !$('#ttDisclose').checked;
+  const yb = $('#ttYourBrand').checked, bc = $('#ttBranded').checked, on = $('#ttDisclose').checked;
+  $('#ttLabel').textContent = on && bc ? "Your video will be labeled as 'Paid partnership'." : on && yb ? "Your video will be labeled as 'Promotional content'." : '';
+  $('#ttConsent').innerHTML = on && bc ? `By posting, you agree to TikTok's ${TT_BC} and ${TT_MUSIC}.` : `By posting, you agree to TikTok's ${TT_MUSIC}.`;
+  const m = ttProblem();
+  btn.disabled = !!m;
+  btn.title = m && $('#ttDisclose').checked && !yb && !bc ? 'You need to indicate if your content promotes yourself, a third party, or both.' : (m || '');
+}
+$('#plats').addEventListener('change', ttRefresh);
+for (const id of ['ttPrivacy', 'ttComment', 'ttDuet', 'ttStitch', 'ttDisclose', 'ttYourBrand', 'ttBranded']) $('#' + id).addEventListener('change', ttRefresh);
+
 // ---- media picker: drag and drop, click, paste ----
 const MAX = { image: 30, video: 500 }, OKTYPE = /^(image\/(jpeg|png|webp|gif)|video\/(mp4|quicktime|webm|x-m4v))$/;
-let picked = null, prevUrl = null;
+let picked = null, prevUrl = null, pickedDur = null;
 const fmtSize = (n) => n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
 function setFile(file) {
   if (prevUrl) { URL.revokeObjectURL(prevUrl); prevUrl = null; }
@@ -366,12 +462,14 @@ function setFile(file) {
     else if (file.size > MAX[kind] * 1048576) { $('#err').textContent = `${kind === 'video' ? 'Videos' : 'Images'} can be at most ${MAX[kind]} MB`; file = null; }
     else $('#err').textContent = '';
   }
-  picked = file;
+  picked = file; pickedDur = null; ttRefresh();
   $('#dropEmpty').hidden = !!file; $('#dropFile').hidden = !file; $('#drop').style.cursor = file ? 'default' : 'pointer';
   if (!file) return;
   prevUrl = URL.createObjectURL(file);
   $('#dropPrev').innerHTML = file.type.startsWith('video/') ? `<video src="${prevUrl}" muted playsinline></video>` : `<img alt="" src="${prevUrl}">`;
   $('#fname').textContent = file.name; $('#fsize').textContent = fmtSize(file.size) + ' · ' + (file.type.startsWith('video/') ? 'video' : 'image');
+  pickedDur = null;
+  if (file.type.startsWith('video/')) { const v = document.createElement('video'); v.preload = 'metadata'; v.onloadedmetadata = () => { pickedDur = v.duration; ttRefresh(); }; v.src = prevUrl; }
 }
 function putWithProgress(url, file, onProgress) {
   return new Promise((resolve) => {
