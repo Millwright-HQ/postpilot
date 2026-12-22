@@ -1,6 +1,7 @@
 import { saveAccount } from '@/lib/oauth.js';
 import { fail, HttpError } from '@/lib/service.js';
 import { requireBusiness } from '@/lib/auth.js';
+import { platformAllowed } from '@/lib/env.js';
 
 const GF = 'https://graph.facebook.com/v21.0';
 const qs = (o) => new URLSearchParams(o).toString();
@@ -19,6 +20,7 @@ const getJson = async (url) => {
 export async function POST(request) {
   try {
     const { business } = await requireBusiness({ write: true });
+    if (!platformAllowed(business, 'instagram')) throw new HttpError(403, "Instagram isn't available on the free plan yet");
     const body = await request.json();
     const token = String(body.accessToken || '').trim();
     const igUserId = String(body.igUserId || '').trim();

@@ -231,11 +231,17 @@
     <div class="err" id="bizErr" role="alert"></div>
     <div class="row"><button type="button" class="btn d" id="bizDel" hidden>Delete business</button><span style="flex:1"></span>
       <button type="button" class="btn" id="bizCancel">Cancel</button><button class="btn p">Save</button></div>
+    <details id="meDelWrap" style="margin-top:16px"><summary class="mute">Delete my account</summary>
+      <p class="mute">This deletes your login, every business you own alone, its connected accounts, scheduled posts and uploaded media. It can't be undone.</p>
+      <input type="password" id="meDelPw" placeholder="Your password, to confirm" autocomplete="current-password">
+      <div class="row" style="margin-top:8px"><button type="button" class="btn d" id="meDel">Delete my account</button></div>
+    </details>
   </form>
 </dialog>
 
 <script>
 const PLAT = { instagram:['Instagram','#C13584','IG'], facebook:['Facebook','#1F4B8F','FB'], tiktok:['TikTok','#25303F','TT'], youtube:['YouTube','#D93025','YT'] };
+let plan = null, igToken = true;
 let me = null, posts = [], accounts = [], connectors = [], role = 'viewer', view = localStorage.getItem('pp_view') || 'week', cur = new Date();
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const $ = (s) => document.querySelector(s);
@@ -260,7 +266,7 @@ const post = (url, body) => api(url, { method:'POST', headers:{'Content-Type':'a
 async function load() {
   me = await (await api('/api/me')).json();
   const [p, a] = await Promise.all([api('/api/posts').then(r => r.json()), api('/api/accounts').then(r => r.json())]);
-  posts = Array.isArray(p) ? p : []; accounts = a.accounts || []; connectors = a.connectors || []; role = a.role || 'viewer';
+  posts = Array.isArray(p) ? p : []; accounts = a.accounts || []; connectors = a.connectors || []; role = a.role || 'viewer'; plan = a.plan || null; igToken = a.igToken !== false;
   renderChrome(); render();
 }
 
@@ -527,12 +533,13 @@ function openAccounts(flash) {
   $('#flash').innerHTML = flash ? `<div class="flash ${flash.ok ? 'ok' : 'bad'}">${esc(flash.msg)}</div>` : '';
   $('#acctList').innerHTML = accounts.length ? accounts.map(a => `<div class="line"><span style="display:flex;gap:8px;align-items:center"><span class="dot" style="background:${(PLAT[a.platform] || [0, '#555'])[1]}"></span>${esc((PLAT[a.platform] || [a.platform])[0])} · ${esc(a.name)}${a.needsReconnect ? ' <b style="color:var(--bad)">needs reconnecting</b>' : ''}</span>
       ${canWrite() ? `<button class="btn" data-rm="${a.id}">Disconnect</button>` : ''}</div>`).join('') : '<div class="mute" style="padding:10px 0">Nothing connected yet.</div>';
-  $('#connectors').innerHTML = canWrite() ? connectors.map(c => `<div class="line"><span>${esc(c.label)}<small>${c.configured ? '' : `Add ${esc(c.missing.join(', '))} to the environment. `}Redirect URI: ${esc(c.redirectUri)}</small></span>
+  $('#connectors').innerHTML = canWrite() ? connectors.map(c => `<div class="line"><span>${esc(c.label)}${plan ? '' : `<small>${c.configured ? '' : `Add ${esc(c.missing.join(', '))} to the environment. `}Redirect URI: ${esc(c.redirectUri)}</small>`}</span>
       ${c.configured ? `<a href="/auth/${c.id}/start"><button type="button" class="btn p" style="height:38px;font-size:13px">Connect</button></a>` : '<span class="badge st-publishing">not set up</span>'}</div>`).join('')
-    + `<details><summary>Connect Instagram with an access token</summary>
+    + (!igToken ? '' : `<details><summary>Connect Instagram with an access token</summary>
         <input type="password" id="igToken" placeholder="Paste access token" style="margin-top:8px" autocomplete="off">
         <input type="text" id="igUserId" placeholder="Instagram account ID (for business tokens)" style="margin-top:8px">
-        <div class="row" style="margin-top:8px"><button type="button" class="btn" id="igTokenBtn">Add</button></div></details>`
+        <div class="row" style="margin-top:8px"><button type="button" class="btn" id="igTokenBtn">Add</button></div></details>`)
+    + (plan ? '<div class="mute" style="margin-top:8px">YouTube and Instagram open to new accounts once those platforms approve PostPilot.</div>' : '')
     + (me.dryRun ? '<div class="row" style="justify-content:flex-start"><button type="button" class="btn" id="demo">Add demo accounts (dry run)</button></div>' : '')
     : '<div class="mute">Viewers cannot connect accounts.</div>';
   document.querySelectorAll('[data-rm]').forEach(x => x.onclick = async () => {
@@ -569,6 +576,7 @@ function openBiz(create) {
   $('#tzWrap').hidden = create;
   const zones = (Intl.supportedValuesOf ? Intl.supportedValuesOf('timeZone') : ['UTC']).concat('UTC');
   $('#tzSel').innerHTML = [...new Set(zones)].map(z => `<option${z === b.timezone ? ' selected' : ''}>${esc(z)}</option>`).join('');
+  $('#meDelWrap').hidden = create; $('#meDelPw').value = '';
   $('#tzSel').disabled = !isOwner; $('#bizDel').hidden = create || !isOwner || me.businesses.length < 2; $('#bizErr').textContent = '';
   $('#bizDlg').showModal();
 }
@@ -584,6 +592,13 @@ $('#bizDel').onclick = async () => {
   const r = await api('/api/businesses/' + activeBiz().id, { method:'DELETE' });
   if (!r.ok) { $('#bizErr').textContent = (await r.json()).error; return; }
   $('#bizDlg').close(); load();
+};
+$('#meDel').onclick = async () => {
+  $('#bizErr').textContent = '';
+  if (!confirm('Delete your PostPilot account and everything in the businesses you own? This cannot be undone.')) return;
+  const r = await api('/api/me', { method:'DELETE', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ password: $('#meDelPw').value }) });
+  if (!r.ok) { $('#bizErr').textContent = (await r.json()).error; return; }
+  location.href = '/';
 };
 $('#bizCancel').onclick = () => $('#bizDlg').close(); $('#navSettings').onclick = () => openBiz(false);
 

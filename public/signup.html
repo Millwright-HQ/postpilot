@@ -33,9 +33,9 @@ a{color:var(--ink);font-weight:600}
 <body>
 <div class="wrap">
   <div class="brand">
-    <a class="logo" href="/login"><svg width="44" height="44" viewBox="0 0 56 56" aria-hidden="true"><rect width="56" height="56" rx="16" fill="#1B2D45"/><path d="M13 27 L43 13 L35 43 L27 32 Z" fill="#FF5A36"/><path d="M27 32 L43 13" stroke="#1B2D45" stroke-width="2.5" stroke-linecap="round"/></svg>PostPilot</a>
-    <div><h2>Plan the week.<br>Land it on time.</h2><p>One calendar for Instagram, TikTok and YouTube. Schedule once and PostPilot publishes while you create.</p></div>
-    <div class="chips"><span>Instagram</span><span>TikTok</span><span>YouTube</span><span>Facebook</span></div>
+    <a class="logo" href="/"><svg width="44" height="44" viewBox="0 0 56 56" aria-hidden="true"><rect width="56" height="56" rx="16" fill="#1B2D45"/><path d="M13 27 L43 13 L35 43 L27 32 Z" fill="#FF5A36"/><path d="M27 32 L43 13" stroke="#1B2D45" stroke-width="2.5" stroke-linecap="round"/></svg>PostPilot</a>
+    <div><h2>Plan the week.<br>Land it on time.</h2><p>A content calendar for your TikTok videos. Schedule once and PostPilot publishes while you create.</p></div>
+    <div class="chips"><span>TikTok</span><span>YouTube and Instagram coming later</span></div>
   </div>
   <div class="side">
     <form id="f">
@@ -44,7 +44,7 @@ a{color:var(--ink);font-weight:600}
       <div><label for="email">Email</label><input id="email" type="email" placeholder="you@example.com" autocomplete="username" required></div>
       <div><label for="biz">Business name</label><input id="biz" type="text" placeholder="e.g. Daily Ascend"  required></div>
       <div><label for="pw">Password</label><input id="pw" type="password" placeholder="At least 8 characters" autocomplete="new-password" minlength="8" required></div>
-      <p class="sub" style="font-size:13px">By continuing you agree to the <a href="/terms">Terms</a> and <a href="/privacy">Privacy Policy</a>.</p>
+      <label style="display:flex;gap:8px;align-items:flex-start;font-weight:400"><input type="checkbox" id="agree" required style="margin-top:4px"> <span>I agree to the <a href="/terms">Terms of Service</a> and the <a href="/privacy">Privacy Policy</a>.</span></label>
       <div class="err" id="err" role="alert"></div>
       <button id="go">Create account</button>
       <p class="foot">Already have an account? <a href="/login">Sign in</a></p>
@@ -54,9 +54,9 @@ a{color:var(--ink);font-weight:600}
 <script>
 const $=(i)=>document.getElementById(i);
 $('f').onsubmit=async(e)=>{e.preventDefault();const b=$('go');b.disabled=true;$('err').textContent='';
-  const r=await fetch('/api/signup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:$('name').value,email:$('email').value,businessName:$('biz').value,password:$('pw').value})});
+  const r=await fetch('/api/signup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:$('name').value,email:$('email').value,businessName:$('biz').value,password:$('pw').value,agree:$('agree').checked})});
   const j=await r.json().catch(()=>({}));
-  if(r.ok){location.href='/';}else{$('err').textContent=j.error||'Something went wrong';b.disabled=false;}
+  if(r.ok){$('f').innerHTML='<div><h1>Check your email</h1><p class="sub">We sent a link to '+$('email').value.replace(/[<>&"]/g,'')+'. Open it to confirm your email and start using PostPilot. The link works for 24 hours.</p></div><p class="foot"><a href="/login">Back to sign in</a></p>';}else{$('err').textContent=j.error||'Something went wrong';b.disabled=false;}
 };
 fetch('/api/signup').then(r=>r.json()).then(j=>{if(!j.open){$('sub').textContent='Sign-ups are not open yet. PostPilot is invite-only for now.';$('go').disabled=true;}});</script>
 </body></html>
