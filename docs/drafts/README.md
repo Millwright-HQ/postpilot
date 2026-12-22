@@ -1,9 +1,8 @@
 # Draft privacy policy and terms for public PostPilot
 
-These are drafts for the owner to read. They are NOT served: the live /privacy and /terms pages still
-show the private-tool text. When approved, copy the text into public/privacy.html and public/terms.html
-in the same change that turns on public sign-up (SIGNUPS=open), so the live pages never describe
-something the app doesn't do yet.
+Published on 23 December 2026 at the owner's request: public/privacy.html and public/terms.html now carry
+this text (plus a YouTube API Services paragraph in the privacy page). Public sign-up (SIGNUPS) is still off.
+Edit the public pages and these drafts together.
 
 Settled by the owner on Dec 22: run by Siraaj Saabir as an individual, based in Sri Lanka, for users 18 and over,
 under Sri Lankan law.

@@ -5,49 +5,53 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PostPilot · Privacy Policy</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<style>
-  body { margin:0; background:#0f1115; color:#e8eaf0; font:15px/1.6 system-ui, sans-serif; }
-  main { max-width:720px; margin:0 auto; padding:32px 20px 64px; }
-  h1 { font-size:24px; } h2 { font-size:17px; margin-top:28px; }
-  a { color:#9d86ff; }
-</style>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/site/site.css">
+<style>.doc{max-width:760px;padding:48px 24px 72px}.doc h1{font:700 36px/1.15 'Space Grotesk',system-ui,sans-serif;margin:0 0 8px}.doc h2{font:700 21px 'Space Grotesk',system-ui,sans-serif;margin:32px 0 8px}.doc a{color:#C2410C}.doc li{margin:6px 0}</style>
 </head>
 <body>
-<main>
+<header><div class="wrap"><a class="logo" href="/"><svg width="34" height="34" viewBox="0 0 56 56" aria-hidden="true"><rect width="56" height="56" rx="16" fill="#1B2D45"/><path d="M13 27 L43 13 L35 43 L27 32 Z" fill="#FF5A36"/><path d="M27 32 L43 13" stroke="#1B2D45" stroke-width="2.5" stroke-linecap="round"/></svg>PostPilot</a><nav><a href="/features">Features</a><a href="/pricing">Pricing</a><a href="/contact">Contact</a></nav><a class="btn ghost" href="/login">Sign in</a></div></header>
+<main class="wrap doc">
 <h1>PostPilot Privacy Policy</h1>
-<p>Last updated: December 2026</p>
-
-<p>PostPilot is a private tool used by its owner to schedule and publish posts to the owner's own
-Instagram, Facebook, TikTok and YouTube accounts. It is not offered to the public.</p>
-
+<p>Last updated: 23 December 2026</p>
+<p>PostPilot is a web app that lets you schedule videos and publish them to your own social media accounts. It is run by Siraaj Saabir, an individual based in Sri Lanka ("we", "us"). This policy explains what we collect, why, and what you can do about it. Contact: <a href="mailto:hqmillwright@gmail.com">hqmillwright@gmail.com</a>.</p>
 <h2>What we collect</h2>
 <ul>
-  <li>Account connection data: the name and ID of each social account you connect, and the access and refresh tokens the platform issues so posts can be published on your behalf.</li>
-  <li>Content you schedule: captions, images and videos, and the time they should be published.</li>
+<li><b>Your account:</b> your name, email address and a scrambled (hashed) copy of your password. We never store your password itself.</li>
+<li><b>Your businesses:</b> the business names and time zones you enter.</li>
+<li><b>Connected social accounts:</b> when you connect TikTok (or another platform), we receive and store the account's ID, display name and the access and refresh tokens the platform gives us, so we can publish on your behalf. From TikTok we read your basic profile (your open ID and display name) and, each time you open the posting screen, your creator settings (nickname, allowed privacy levels, comment/Duet/Stitch settings, maximum video length).</li>
+<li><b>Content you schedule:</b> captions, the videos and images you upload, the publish time, and the posting options you pick (privacy level, interaction settings, branded content disclosure).</li>
+<li><b>Publishing results:</b> whether each post was published or failed, the platform's post ID, and error details when it failed.</li>
+<li><b>API tokens:</b> if you create a token to connect Claude or another tool, we store only a hash of it.</li>
+<li><b>Cookies:</b> one sign-in cookie and one that remembers which business you're working in. No advertising or tracking cookies.</li>
+<li><b>Server logs:</b> our hosting providers keep short-lived technical logs (such as request times and errors).</li>
 </ul>
-
 <h2>How we use it</h2>
-<p>Only to publish the posts you schedule to the accounts you connect. We do not sell or share this data,
-use it for advertising, or use it for any other purpose.</p>
-
-<h2>Where it is stored</h2>
-<p>Data is stored in the owner's own cloud account (AWS DynamoDB and S3). Access tokens are used only by
-the application's servers.</p>
-
-<h2>Retention and deletion</h2>
-<p>You can disconnect an account or delete a scheduled post inside the app at any time, which removes the
-stored tokens or post. You can also revoke PostPilot's access from the settings of Instagram, Facebook,
-TikTok or Google. To request deletion of any remaining data, contact
-<a href="mailto:hqmillwright@gmail.com">hqmillwright@gmail.com</a>.</p>
-
-<h2>Platform terms</h2>
-<p>Use of each connected platform is also governed by that platform's own terms and privacy policy.
-YouTube features use YouTube API Services and are subject to the
-<a href="https://www.youtube.com/t/terms">YouTube Terms of Service</a> and the
-<a href="https://policies.google.com/privacy">Google Privacy Policy</a>.</p>
-
-<h2>Contact</h2>
-<p><a href="mailto:hqmillwright@gmail.com">hqmillwright@gmail.com</a></p>
+<p>Only to run PostPilot for you: to sign you in, show your calendar, publish your scheduled posts to the accounts you connected, tell you whether they went out, and email you about your account (sign-up confirmation and password resets). We do not sell your data, use it for advertising, or share it with anyone except the providers below.</p>
+<h2>Who processes it</h2>
+<ul>
+<li><b>Amazon Web Services</b> stores your data and media and runs the publishing (DynamoDB, S3, Lambda, EventBridge).</li>
+<li><b>Vercel</b> hosts the website and app.</li>
+<li><b>Resend</b> sends our account emails.</li>
+<li><b>TikTok</b> (and YouTube or Instagram, if you connect them) receives the content you choose to publish, under that platform's own privacy policy.</li>
+</ul>
+<h2>Media files</h2>
+<p>Uploaded media is stored in our storage bucket at a long, random web address, because TikTok and other platforms fetch the file from that address to publish it. Anyone who has the exact address could open the file, but the address is never listed or linked publicly. Media is deleted when you delete the post, and automatically after at most one year.</p>
+<h2>How long we keep it</h2>
+<p>We keep your data while your account exists. When you disconnect a social account, we delete its stored tokens. When you delete a post, we delete it and its media. When you delete your account, we delete your login, every business you own alone, and their connected accounts, posts and media straight away. Technical logs are kept for up to 14 days.</p>
+<h2>Your choices and rights</h2>
+<ul>
+<li>Disconnect any social account in the app, or revoke PostPilot's access from that platform's own settings (in TikTok, the list of apps you have given access to in your account settings).</li>
+<li>Delete your account yourself from Business settings in the app, or email us and we'll do it.</li>
+<li>Email us to ask for a copy of your data or to correct it.</li>
+</ul>
+<h2>Children</h2>
+<p>PostPilot is only for people aged 18 or over. If we learn that someone under 18 has an account, we will delete it.</p>
+<h2>Changes</h2>
+<p>If we change this policy, we'll update the date above and, for important changes, email you first.</p>
+<h2>YouTube</h2>
+<p>If you connect a YouTube channel, PostPilot uses YouTube API Services, and your use is also subject to the <a href="https://www.youtube.com/t/terms">YouTube Terms of Service</a> and the <a href="https://policies.google.com/privacy">Google Privacy Policy</a>. You can revoke PostPilot's access on the <a href="https://myaccount.google.com/permissions">Google security settings page</a>.</p>
 </main>
+<footer><div class="wrap"><div class="links"><a href="/privacy">Privacy Policy</a><a href="/terms">Terms of Service</a><a href="/contact">Contact</a></div><span>&copy; 2026 PostPilot</span></div></footer>
 </body>
 </html>
