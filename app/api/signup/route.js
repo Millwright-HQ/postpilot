@@ -20,7 +20,7 @@ export async function POST(request) {
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new HttpError(400, 'Enter a valid email');
     if (!name) throw new HttpError(400, 'Enter your name');
     if (!businessName) throw new HttpError(400, 'Enter a business name');
-    if (b.agree !== true) throw new HttpError(400, 'Please accept the Terms and Privacy Policy');
+    if (b.agree !== true) throw new HttpError(400, 'Please confirm you are 18 or older and accept the Terms and Privacy Policy');
     if (String(b.password || '').length < MIN_PASSWORD) throw new HttpError(400, `Password must be at least ${MIN_PASSWORD} characters`);
     if (await store.getUserByEmail(email)) throw new HttpError(409, 'An account with this email already exists');
 

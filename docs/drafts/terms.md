@@ -2,7 +2,7 @@
 
 Last updated: [DATE OF PUBLISHING]
 
-These terms are an agreement between you and Siraaj Saabir, an individual based in [DECIDE: country] ("we", "us"), who runs PostPilot.
+These terms are an agreement between you and Siraaj Saabir, an individual based in Sri Lanka ("we", "us"), who runs PostPilot.
 By creating an account you agree to them. Contact: hqmillwright@gmail.com.
 
 ## The service
@@ -13,7 +13,7 @@ you before anything you use changes.
 
 ## Your account
 
-You must be at least [DECIDE: minimum age] and give a real email address. Keep your password safe; you're responsible for
+You must be 18 or older and give a real email address that you can receive mail at. Keep your password safe; you're responsible for
 what happens under your account. Tell us at once if you think someone else is using it.
 
 ## Your content and connected accounts
@@ -43,7 +43,7 @@ or indirect damages. Nothing here limits rights you have by law that can't be li
 
 ## Law
 
-These terms are governed by the laws of [DECIDE: country].
+These terms are governed by the laws of Sri Lanka.
 
 ## Changes
 

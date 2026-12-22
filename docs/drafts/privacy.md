@@ -3,7 +3,7 @@
 Last updated: [DATE OF PUBLISHING]
 
 PostPilot is a web app that lets you schedule videos and publish them to your own social media accounts.
-It is run by Siraaj Saabir, an individual based in [DECIDE: country] ("we", "us").
+It is run by Siraaj Saabir, an individual based in Sri Lanka ("we", "us").
 This policy explains what we collect, why, and what you can do about it. Contact: hqmillwright@gmail.com.
 
 ## What we collect
@@ -12,7 +12,7 @@ This policy explains what we collect, why, and what you can do about it. Contact
 - **Your businesses:** the business names and time zones you enter.
 - **Connected social accounts:** when you connect TikTok (or another platform), we receive and store the account's ID,
   display name and the access and refresh tokens the platform gives us, so we can publish on your behalf.
-  From TikTok we read your basic profile (open ID, display name, avatar) and, each time you open the posting screen,
+  From TikTok we read your basic profile (your open ID and display name) and, each time you open the posting screen,
   your creator settings (nickname, allowed privacy levels, comment/Duet/Stitch settings, maximum video length).
 - **Content you schedule:** captions, the videos and images you upload, the publish time, and the posting options you pick
   (privacy level, interaction settings, branded content disclosure).
@@ -49,13 +49,13 @@ own alone, and their connected accounts, posts and media straight away. Technica
 ## Your choices and rights
 
 - Disconnect any social account in the app, or revoke PostPilot's access from that platform's own settings
-  (in TikTok: Settings and privacy, Security and permissions, Apps and services permissions).
+  (in TikTok, the list of apps you have given access to in your account settings).
 - Delete your account yourself from Business settings in the app, or email us and we'll do it.
 - Email us to ask for a copy of your data or to correct it.
 
 ## Children
 
-PostPilot is not for anyone under [DECIDE: minimum age, e.g. 18].
+PostPilot is only for people aged 18 or over. If we learn that someone under 18 has an account, we will delete it.
 
 ## Changes
 
