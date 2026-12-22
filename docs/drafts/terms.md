@@ -2,7 +2,7 @@
 
 Last updated: [DATE OF PUBLISHING]
 
-These terms are an agreement between you and [DECIDE: operator name and country] ("we", "us"), who run PostPilot.
+These terms are an agreement between you and Siraaj Saabir, an individual based in [DECIDE: country] ("we", "us"), who runs PostPilot.
 By creating an account you agree to them. Contact: hqmillwright@gmail.com.
 
 ## The service

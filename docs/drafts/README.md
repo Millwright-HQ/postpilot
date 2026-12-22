@@ -6,6 +6,6 @@ in the same change that turns on public sign-up (SIGNUPS=open), so the live page
 something the app doesn't do yet.
 
 Items marked [DECIDE] need the owner's answer before publishing:
-- who runs PostPilot (a person's name or a registered company) and its country
+- the country the operator is based in (operator: Siraaj Saabir, in his personal name, per his answer on Dec 22; spelling to confirm)
 - minimum age
 - which country's law applies

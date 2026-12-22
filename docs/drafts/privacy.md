@@ -3,7 +3,7 @@
 Last updated: [DATE OF PUBLISHING]
 
 PostPilot is a web app that lets you schedule videos and publish them to your own social media accounts.
-It is run by [DECIDE: operator name, e.g. a person or registered company, and country] ("we", "us").
+It is run by Siraaj Saabir, an individual based in [DECIDE: country] ("we", "us").
 This policy explains what we collect, why, and what you can do about it. Contact: hqmillwright@gmail.com.
 
 ## What we collect
